@@ -425,9 +425,73 @@ body { margin: 0; }
 }
 
 
-/* ---------- Kursor pulpen ---------- */
+/* ---------- Kursor standar ber-branding QualiTrack + adaptasi interaksi & fallback ---------- */
 .landing {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(3 29) rotate(45)' stroke='%23111827' stroke-width='0.8' stroke-linejoin='round'%3E%3Cpolygon points='0,0 -1.8,-6 1.8,-6' fill='%23cbd5e1'/%3E%3Cpolygon points='-1.8,-6 -3.2,-14 3.2,-14 1.8,-6' fill='%231f2937'/%3E%3Crect x='-3.2' y='-33' width='6.4' height='19' rx='1' fill='%23facc15'/%3E%3Crect x='-3.2' y='-15.5' width='6.4' height='1.5' fill='%23cbd5e1'/%3E%3Crect x='3.2' y='-32' width='1.4' height='10' rx='0.7' fill='%231f2937'/%3E%3Crect x='-3.2' y='-36' width='6.4' height='3.5' rx='1.2' fill='%231f2937'/%3E%3Crect x='-1.8' y='-31' width='1.2' height='15' rx='0.6' fill='white' fill-opacity='0.5' stroke='none'/%3E%3C/g%3E%3C/svg%3E") 3 29, auto;
+  cursor: default;
+}
+
+.landing h1,
+.landing h2,
+.landing h3,
+.landing p,
+.landing .muted,
+.landing .eyebrow,
+.landing .footer-copy {
+  cursor: text;
+}
+
+.landing a,
+.landing button,
+.landing .btn,
+.landing .store-btn,
+.landing [role="button"] {
+  cursor: pointer;
+}
+
+.landing a *,
+.landing button *,
+.landing .btn *,
+.landing .store-btn *,
+.landing [role="button"] * {
+  cursor: inherit;
+}
+
+.landing video {
+  cursor: auto;
+}
+
+.landing [disabled],
+.landing [aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Aktifkan custom cursor hanya di perangkat dengan mouse presisi (bukan touch/tablet) */
+@media (hover: hover) and (pointer: fine) {
+  .landing {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M4 3 L4 20 L8.8 15.6 L12.2 22.5 L14.8 21.2 L11.4 14.4 L17.8 14.4 Z' fill='%230b3b6f' stroke='%23ffffff' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M5.8 6.4 L5.8 16 L8.6 13.4 L13.8 13.4 Z' fill='%23155DFC'/%3E%3C/svg%3E") 4 3, default;
+  }
+
+  .landing a,
+  .landing button,
+  .landing .btn,
+  .landing .store-btn,
+  .landing [role="button"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M10 3 C8.9 3 8 3.9 8 5 L8 14.5 L6.4 12.9 C5.5 12 4 12.2 3.4 13.2 C2.9 14.1 3.1 15.2 3.8 15.9 L9.3 21.4 C10.4 22.5 11.9 23 13.5 23 L17.5 23 C20.5 23 22.5 20.8 22.5 17.5 L22.5 12 C22.5 10.9 21.6 10 20.5 10 C19.9 10 19.3 10.3 19 10.7 C18.7 9.7 17.8 9 16.7 9 C16 9 15.4 9.3 15 9.8 C14.7 8.9 13.9 8.3 13 8.3 C12.6 8.3 12.3 8.4 12 8.6 L12 5 C12 3.9 11.1 3 10 3 Z' fill='%23ffffff' stroke='%230b3b6f' stroke-width='1.7' stroke-linejoin='round'/%3E%3Crect x='10.2' y='23.5' width='10.5' height='2.4' rx='1.2' fill='%23155DFC'/%3E%3C/svg%3E") 10 3, pointer;
+  }
+}
+
+/* Fallback otomatis ke cursor OS standar saat mode high-contrast / aksesibilitas aktif */
+@media (forced-colors: active) {
+  .landing {
+    cursor: default;
+  }
+  .landing a,
+  .landing button,
+  .landing .btn,
+  .landing .store-btn,
+  .landing [role="button"] {
+    cursor: pointer;
+  }
 }
 
 .navbar nav a:not(.btn) {

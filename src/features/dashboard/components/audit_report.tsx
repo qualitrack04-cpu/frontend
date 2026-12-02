@@ -4,16 +4,7 @@ import { Link } from 'react-router-dom';
 import { useFetch } from '../../../shared/hooks/use_fetch';
 import { getMonthlyReport, downloadAuditReportPdf } from '../api/dashboard_api';
 
-import { parseUtcDate } from '../../../shared/utils/date_utils';
-
-function formatDate(iso: string) {
-  const d = parseUtcDate(iso) ?? new Date(iso);
-  return d.toLocaleDateString('en-US', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+import { formatDisplayDate } from '../../../shared/utils/date_utils';
 
 export default function AuditReport() {
   const now = new Date();
@@ -88,7 +79,7 @@ export default function AuditReport() {
                   <div>
                     <strong className="text-[#0f2c52] text-[14px] leading-[1.3] block">{row.department} Audit Report</strong>
                     <p className="text-slate-500 text-[12px] m-0">
-                      {formatDate(row.scheduledDate)} · {row.status}
+                      {formatDisplayDate(row.scheduledDate)} · {row.status}
                       {row.totalFindings > 0 && ` · ${row.totalFindings} findings`}
                     </p>
                   </div>

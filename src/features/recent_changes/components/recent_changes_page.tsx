@@ -23,7 +23,7 @@ import {
   Settings
 } from 'lucide-react';
 import TablePagination from '../../../shared/components/table_pagination';
-import { formatUpdatedDate as formatChangeDate, parseUtcDate } from '../../../shared/utils/date_utils';
+import { formatUpdatedDate as formatChangeDate, formatDisplayDate, parseUtcDate } from '../../../shared/utils/date_utils';
 import { useRecentChanges } from '../hooks/use_recent_changes';
 import type { RecentChangeItem } from '../api/recent_changes_api';
 
@@ -141,11 +141,7 @@ export default function RecentChangesPage() {
     setCurrentPage(1);
   };
 
-  // Helper date comparison and formatters
-  const formatDisplayDate = (d: Date) => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-  };
+  // Helper date comparison
 
   const isSameDay = (d1: Date | null, d2: Date | null) => {
     if (!d1 || !d2) return false;
@@ -185,7 +181,7 @@ export default function RecentChangesPage() {
     const year = calendarMonth.getFullYear();
     const month = calendarMonth.getMonth();
 
-    const firstDayIndex = new Date(year, month, 1).getDay(); // 0 = Sunday
+    const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7; // 0 = Monday ... 6 = Sunday
     const daysInCurrentMonth = new Date(year, month + 1, 0).getDate();
     const daysInPrevMonth = new Date(year, month, 0).getDate();
 
@@ -479,7 +475,7 @@ export default function RecentChangesPage() {
 
                 {/* Day of Week Headers */}
                 <div className="grid grid-cols-7 gap-1 text-center mb-1">
-                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((dayName) => (
+                  {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((dayName) => (
                     <div key={dayName} className="text-[11px] font-semibold text-slate-400 py-1 uppercase">
                       {dayName}
                     </div>

@@ -3,6 +3,7 @@ import { Calendar, FileText, Download, Check, Eye, Share2, Mail, MessageCircle, 
 import { useState } from 'react';
 import { useAuditReport } from '../hooks/use_audit_report';
 import { generatePdfReport, downloadPdfReport, type PdfReportResult } from '../api/pdf_api';
+import { formatDisplayDate } from '../../../shared/utils/date_utils';
 
 export default function AuditReportPreviewPage() {
   const { planId, scheduleId } = useParams<{ planId: string; scheduleId: string }>();
@@ -144,9 +145,7 @@ export default function AuditReportPreviewPage() {
               <td className="py-2 font-semibold text-slate-800 w-1/4">{schedule?.department || '—'}</td>
               <td className="py-2 font-bold text-slate-500 w-1/4">AUDIT DATE</td>
               <td className="py-2 font-semibold text-slate-800 w-1/4">
-                {schedule?.scheduledDate
-                  ? new Date(schedule.scheduledDate).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
-                  : '—'}
+                {schedule?.scheduledDate ? formatDisplayDate(schedule.scheduledDate, '—') : '—'}
               </td>
             </tr>
             <tr className="border-b border-slate-200">
@@ -236,10 +235,7 @@ export default function AuditReportPreviewPage() {
               <span className="text-[#64748b]">AUDIT DATE</span>
               <strong className="flex items-center gap-[6px] text-[#0f2c52]">
                 <Calendar size={14} />
-                {schedule?.scheduledDate &&
-                  new Date(schedule.scheduledDate).toLocaleDateString('en-US', {
-                    day: '2-digit', month: 'short', year: 'numeric',
-                  })}
+                {schedule?.scheduledDate ? formatDisplayDate(schedule.scheduledDate, '—') : ''}
               </strong>
             </div>
             <div className="flex justify-between mb-[12px] text-[14px]">

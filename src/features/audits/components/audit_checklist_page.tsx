@@ -6,6 +6,7 @@ import SuccessToast from './success_toast';
 import AuditSummaryModal from './audit_summary_modal';
 import { getFindings } from '../../findings/api/findings_api';
 import { getSessionSummary } from '../api/audit_session_api';
+import { formatDisplayDate } from '../../../shared/utils/date_utils';
 import { useState, useEffect } from 'react';
 
 export default function AuditChecklistPage() {
@@ -139,10 +140,7 @@ export default function AuditChecklistPage() {
             <div className="flex justify-between mb-[12px] text-[14px]">
               <span className="text-[#64748b]">Due Date</span>
               <strong className="text-[#0f2c52] text-right">
-                {schedule?.scheduledDate &&
-                  new Date(schedule.scheduledDate).toLocaleDateString('en-US', {
-                    month: 'short', day: '2-digit', year: 'numeric',
-                  })}
+                {schedule?.scheduledDate ? formatDisplayDate(schedule.scheduledDate) : ''}
               </strong>
             </div>
 

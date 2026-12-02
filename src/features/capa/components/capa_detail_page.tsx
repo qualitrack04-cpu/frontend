@@ -4,14 +4,7 @@ import { useCapaDetail } from '../hooks/use_capa_detail';
 import { useFetch } from '../../../shared/hooks/use_fetch';
 import { getCapaStatuses } from '../../system_configuration/api/system_config_api';
 import CapaStatusBadge from './capa_status_badge';
-import { parseUtcDate } from '../../../shared/utils/date_utils';
-
-function formatDate(iso?: string | null) {
-  if (!iso) return '-';
-  const date = parseUtcDate(iso) ?? new Date(iso);
-  if (Number.isNaN(date.getTime())) return '-';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
+import { formatDisplayDate } from '../../../shared/utils/date_utils';
 
 function initials(name?: string | null) {
   if (!name) return '-';
@@ -86,7 +79,7 @@ export default function CapaDetailPage() {
               <span className="block text-[11px] font-bold text-[#64748b] uppercase mb-[4px]">Due Date</span>
               <div className="inline-flex items-center gap-[8px] bg-white border border-[#e2e8f0] p-[8px_12px] rounded-[8px] text-[14px] font-semibold text-[#1e293b]">
                 <Calendar size={16} />
-                {formatDate(capa.deadline)}
+                {formatDisplayDate(capa.deadline)}
               </div>
             </div>
 

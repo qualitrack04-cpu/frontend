@@ -2,16 +2,9 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { type Capa } from '../api/capa_api';
 import CapaStatusBadge from './capa_status_badge';
-import { parseUtcDate } from '../../../shared/utils/date_utils';
+import { formatDisplayDate } from '../../../shared/utils/date_utils';
 import { getCategoryColor } from '../../system_configuration/utils/color_storage';
 import type { CapaStatusItem } from '../../system_configuration/api/system_config_api';
-
-function formatDate(iso?: string | null) {
-  if (!iso) return '-';
-  const date = parseUtcDate(iso) ?? new Date(iso);
-  if (Number.isNaN(date.getTime())) return '-';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 function initials(name?: string | null) {
   if (!name) return '-';
@@ -74,7 +67,7 @@ export default function CapaCard({
         </div>
       </div>
 
-      <p className="text-[14px] text-[#64748b] m-0 mb-5">Initiated: {formatDate(capa.createdAt)}</p>
+      <p className="text-[14px] text-[#64748b] m-0 mb-5">Initiated: {formatDisplayDate(capa.createdAt)}</p>
 
       <div className="bg-[#f8fafc] rounded-lg p-4 mb-6 flex-1 min-w-0">
         <span className="block text-[11px] font-bold tracking-widest text-[#475569] uppercase mb-2">Observation Summary</span>

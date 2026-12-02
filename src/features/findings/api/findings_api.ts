@@ -91,6 +91,16 @@ export const statusLabel: Record<FindingStatus, string> = {
   Closed: 'Closed',
 };
 
+export function normalizeFindingStatus(raw?: string | number | null): FindingStatus {
+  if (raw === 1 || String(raw).replace(/[\s_-]/g, '').toLowerCase() === 'inprogress') {
+    return 'InProgress';
+  }
+  if (raw === 2 || String(raw).trim().toLowerCase() === 'closed') {
+    return 'Closed';
+  }
+  return 'Open';
+}
+
 export function normalizeFindingCategory(raw?: string | null): FindingCategory {
   if (!raw) return '';
   return raw.trim();
@@ -102,6 +112,7 @@ export async function getFindings(params: FindingListParams = {}): Promise<Findi
   return (res.data || []).map((f: any) => ({
     ...f,
     category: normalizeFindingCategory(f.categoryName || f.category),
+    status: normalizeFindingStatus(f.status),
   }));
 }
 
@@ -112,6 +123,7 @@ export async function getFinding(id: string): Promise<Finding> {
   return {
     ...f,
     category: normalizeFindingCategory(f.categoryName || f.category),
+    status: normalizeFindingStatus((f as any).status),
   };
 }
 

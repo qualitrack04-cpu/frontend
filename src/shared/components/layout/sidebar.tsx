@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { canManageAuditPlansFor, ROLES } from '../../utils/role';
-import { useRole } from '../../context/role_context';
+import { clearSession, useRole } from '../../context/role_context';
 
 const baseMenuItems: { label: string; path: string; icon: LucideIcon }[] = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -51,9 +51,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const confirmLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    localStorage.removeItem('fullName');
+    clearSession();
     navigate('/login', { replace: true });
   };
 

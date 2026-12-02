@@ -252,6 +252,7 @@ axios_instance.interceptors.response.use(
       localStorage.removeItem('token');
       localStorage.removeItem('role');
       localStorage.removeItem('fullName');
+      window.dispatchEvent(new Event('qualitrack:session-changed'));
 
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';

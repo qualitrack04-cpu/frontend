@@ -1,21 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Calendar, User } from 'lucide-react';
+import { ArrowLeft, Building2, Calendar, Tag, User } from 'lucide-react';
 import { useFetch } from '../../../shared/hooks/use_fetch';
-import { getFinding, getFindingPhotos } from '../api/findings_api';
+import { getFinding, getFindingPhotos, statusLabel } from '../api/findings_api';
 import FindingPhotoView from './finding_photo';
-import { parseUtcDate } from '../../../shared/utils/date_utils';
-
-function formatDate(iso?: string | null) {
-  if (!iso) return '-';
-  const date = parseUtcDate(iso) ?? new Date(iso);
-  if (Number.isNaN(date.getTime())) return '-';
-  // Desain memakai format "27 Aug 2026"
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+import { formatDisplayDate } from '../../../shared/utils/date_utils';
 
 export default function FindingDetailPage() {
   const { id = '' } = useParams();
@@ -86,11 +74,22 @@ export default function FindingDetailPage() {
             </div>
             <div className="flex items-start gap-[16px] min-w-0">
               <span className="bg-[#f8fafc] text-[#64748b] w-[40px] h-[40px] rounded-[10px] flex items-center justify-center shrink-0">
+                <Tag size={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[12px] font-bold text-[#64748b] uppercase tracking-[0.5px] mb-[8px]">Status</span>
+                <p className="m-0 text-[15px] text-[#0f2c52] font-semibold break-words [overflow-wrap:anywhere] [word-break:break-word]">
+                  {statusLabel[data.status] ?? data.status}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-[16px] min-w-0">
+              <span className="bg-[#f8fafc] text-[#64748b] w-[40px] h-[40px] rounded-[10px] flex items-center justify-center shrink-0">
                 <Calendar size={18} />
               </span>
               <div className="min-w-0 flex-1">
                 <span className="block text-[12px] font-bold text-[#64748b] uppercase tracking-[0.5px] mb-[8px]">Date</span>
-                <p className="m-0 text-[15px] text-[#0f2c52] font-semibold break-words [overflow-wrap:anywhere] [word-break:break-word]">{formatDate(data.foundAt ?? data.createdAt)}</p>
+                <p className="m-0 text-[15px] text-[#0f2c52] font-semibold break-words [overflow-wrap:anywhere] [word-break:break-word]">{formatDisplayDate(data.foundAt ?? data.createdAt)}</p>
               </div>
             </div>
           </aside>

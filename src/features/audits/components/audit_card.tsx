@@ -3,7 +3,7 @@ import { Pencil, Trash2, TriangleAlert, ClipboardCheck, CheckCircle2 } from 'luc
 import type { AuditPlan } from '../api/audit_plan_api';
 import { canManageAuditPlansFor, canRunChecklistFor } from '../../../shared/utils/role';
 import { useRole } from '../../../shared/context/role_context';
-import { parseUtcDate } from '../../../shared/utils/date_utils';
+import { formatDateParts, parseUtcDate } from '../../../shared/utils/date_utils';
 
 interface AuditCardProps {
   audit: AuditPlan;
@@ -30,10 +30,10 @@ export default function AuditCard({ audit, onDelete }: AuditCardProps) {
 
   const canRunChecklist = canRunChecklistFor(role, schedule?.auditorName, currentUserName);
 
-  const date = auditScheduledDate;
-  const day = date?.toLocaleDateString('en-US', { day: '2-digit' });
-  const month = date?.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
-  const year = date?.getFullYear();
+  const dateParts = formatDateParts(schedule?.scheduledDate);
+  const day = dateParts?.day;
+  const month = dateParts?.month;
+  const year = dateParts?.year;
 
   const dateBgColor = isFinished
     ? 'bg-[#e2e8f0] text-[#64748b]'

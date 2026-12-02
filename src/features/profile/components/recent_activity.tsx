@@ -1,25 +1,7 @@
 import { Clock, Activity } from 'lucide-react';
 import { useRecentActivity } from '../hooks/useRecentActivity';
 import { activityMeta } from '../constants/activity_meta';
-
-function relativeTime(iso: string) {
-  const then = new Date(iso);
-  if (Number.isNaN(then.getTime())) return '';
-
-  const diffMs = Date.now() - then.getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  const diffMin = Math.floor(diffSec / 60);
-  const diffHours = Math.floor(diffMin / 60);
-  const diffDays = Math.floor(diffHours / 24);
-
-  if (diffSec < 60) return 'Just now';
-  if (diffMin < 60) return `${diffMin}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays}d ago`;
-
-  return then.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
-}
+import { formatRelativeDate } from '../../../shared/utils/date_utils';
 
 export default function RecentActivity() {
   const { data, loading, error } = useRecentActivity();
@@ -72,7 +54,7 @@ export default function RecentActivity() {
                       {meta.title}
                     </strong>
                     <span className="text-[12px] text-slate-400 font-normal shrink-0">
-                      {relativeTime(item.timestamp)}
+                      {formatRelativeDate(item.timestamp)}
                     </span>
                   </div>
 

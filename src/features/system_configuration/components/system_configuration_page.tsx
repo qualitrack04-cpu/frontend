@@ -24,7 +24,7 @@ import AddCategoryModal from './add_category_modal';
 import EditCategoryModal from './edit_category_modal';
 import AddCapaStatusModal from './add_capa_status_modal';
 import EditCapaStatusModal from './edit_capa_status_modal';
-import { parseUtcDate } from '../../../shared/utils/date_utils';
+import { formatUpdatedDate, setSystemDateConfig } from '../../../shared/utils/date_utils';
 import {
   getCategoryColor,
   getStatusColor,
@@ -71,41 +71,24 @@ const TIMEZONE_OPTIONS = [
 ];
 
 const DATE_FORMAT_OPTIONS = [
-  { value: 'dd MMMM yyyy', label: 'DD Month YYYY' },
+  { value: 'dd MMM yyyy', label: 'DD MMM YYYY' },
   { value: 'dd/MM/yyyy', label: 'DD/MM/YYYY' },
   { value: 'yyyy-MM-dd', label: 'YYYY-MM-DD' },
   { value: 'dd-MM-yyyy', label: 'DD-MM-YYYY' },
 ];
 
-function formatUpdatedDate(dateStr?: string): string {
-  if (!dateStr) return '-';
-  const date = parseUtcDate(dateStr);
-  if (!date || isNaN(date.getTime())) return '-';
-
-  const now = new Date();
-  const isToday =
-    date.getDate() === now.getDate() &&
-    date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear();
-
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-
-  if (isToday) {
-    return `Today, ${hours}:${minutes}`;
-  }
-
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = date.toLocaleString('en-US', { month: 'short' });
-  return `${day} ${month}, ${hours}:${minutes}`;
-}
+const TIMEZONE_OFFSETS: Record<string, number> = {
+  WIB: 7,
+  WITA: 8,
+  WIT: 9,
+};
 
 export default function SystemConfigurationPage() {
   // General Settings state
   const [timeZone, setTimeZone] = useState('WIB');
   const [initialTimeZone, setInitialTimeZone] = useState('WIB');
-  const [dateFormat, setDateFormat] = useState('dd MMMM yyyy');
-  const [initialDateFormat, setInitialDateFormat] = useState('dd MMMM yyyy');
+  const [dateFormat, setDateFormat] = useState('dd MMM yyyy');
+  const [initialDateFormat, setInitialDateFormat] = useState('dd MMM yyyy');
   const [generalSaving, setGeneralSaving] = useState(false);
   const [generalSuccess, setGeneralSuccess] = useState(false);
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -138,10 +121,15 @@ export default function SystemConfigurationPage() {
       if (tzRes?.timeZone) {
         setTimeZone(tzRes.timeZone);
         setInitialTimeZone(tzRes.timeZone);
+        setSystemDateConfig({
+          utcOffsets: tzRes.utcOffsets ?? TIMEZONE_OFFSETS[tzRes.timeZone] ?? 7,
+        });
       }
       if (dfRes?.dateFormat) {
-        setDateFormat(dfRes.dateFormat);
-        setInitialDateFormat(dfRes.dateFormat);
+        const normalizedFormat =
+          dfRes.dateFormat === 'dd MMMM yyyy' ? 'dd MMM yyyy' : dfRes.dateFormat;
+        setDateFormat(normalizedFormat);
+        setInitialDateFormat(normalizedFormat);
       }
     } catch (err) {
       console.error('Failed to load general settings', err);
@@ -187,6 +175,11 @@ export default function SystemConfigurationPage() {
     setGeneralSuccess(false);
     try {
       await Promise.all([updateTimeZone(timeZone), updateDateFormat(dateFormat)]);
+      setSystemDateConfig({
+        dateFormat,
+        utcOffsets: TIMEZONE_OFFSETS[timeZone] ?? 7,
+        persistFormat: true,
+      });
       setInitialTimeZone(timeZone);
       setInitialDateFormat(dateFormat);
       setGeneralSuccess(true);
@@ -326,7 +319,7 @@ export default function SystemConfigurationPage() {
               />
             </div>
             <p className="text-[12px] text-slate-400 m-0 mt-1.5 font-normal">
-              Presentation format for calendar pickers & exported summaries. Example: 22 October 2026
+              Presentation format for calendar pickers & exported summaries. Example: 27 Aug 2026
             </p>
           </div>
         </div>

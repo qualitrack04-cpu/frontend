@@ -32,7 +32,7 @@ function getDefaultColor(name: string): string {
   if (k.includes('open')) return '#EF4444';
   if (k.includes('prog')) return '#F59E0B';
   if (k.includes('pend')) return '#9E9E9E';
-  if (k.includes('close') || k.includes('done')) return '#10B981';
+  if (k.includes('close')) return '#10B981';
   return '#64748B';
 }
 

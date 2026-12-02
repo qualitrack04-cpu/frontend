@@ -1,16 +1,14 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Calendar, Clock } from 'lucide-react';
 import { useFetch } from '../../../shared/hooks/use_fetch';
 import { useDepartmentColors } from '../../../shared/hooks/use_department_colors';
 import { getAuditSchedule } from '../api/dashboard_api';
 import { getAuditPlans } from '../../audits/api/audit_plan_api';
+import { formatDisplayDate } from '../../../shared/utils/date_utils';
 
 function formatDate(year: number, month: number, day: number) {
-  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatDisplayDate(new Date(year, month - 1, day));
 }
 
 function daysLeftLabel(year: number, month: number, day: number) {
@@ -89,7 +87,15 @@ export default function AuditSchedule() {
   return (
     <div className="bg-white border border-[#e2e8f0] rounded-[12px] p-[24px]">
       <div className="flex justify-between items-center mb-[16px] flex-wrap gap-[8px]">
-        <h3 className="text-[22px] font-bold text-[#0f2c52] m-0">Upcoming Audits</h3>
+        <div className="flex items-center gap-3 flex-wrap">
+          <h3 className="text-[22px] font-bold text-[#0f2c52] m-0">Upcoming Audits</h3>
+          <Link
+            to="/audits"
+            className="text-[12.5px] font-semibold text-[#2563eb] bg-[#eff6ff] hover:bg-[#dbeafe] px-2.5 py-1 rounded-[6px] no-underline transition-colors"
+          >
+            Calendar View &rarr;
+          </Link>
+        </div>
         <div className="flex gap-[12px] text-[13px] text-[#475569] flex-wrap">
           {legend.map((label) => (
             <span key={label} className="flex items-center gap-[4px]">

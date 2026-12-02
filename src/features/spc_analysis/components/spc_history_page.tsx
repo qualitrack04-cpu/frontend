@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Check } from 'lucide-react';
 import { getSpcHistory, type SpcHistoryItem } from '../api/spc_api';
 import { getStatusColor } from '../utils/status_color';
-import { parseUtcDate } from '../../../shared/utils/date_utils';
+import { formatDisplayDateTime } from '../../../shared/utils/date_utils';
 
 const PERIOD_MAP: Record<string, string> = {
   'All Time': 'all',
@@ -19,14 +19,6 @@ const STATUS_MAP: Record<string, string> = {
   'Not Capable': 'Not Capable',
   'Process Unstable': 'Process Unstable',
 };
-
-function formatDate(iso: string) {
-  const d = parseUtcDate(iso) ?? new Date(iso);
-  return d.toLocaleString('en-US', {
-    day: '2-digit', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
-}
 
 export default function SpcHistoryPage() {
   const [statusFilter, setStatusFilter] = useState('All Status');
@@ -197,7 +189,7 @@ export default function SpcHistoryPage() {
             <div className="min-w-0 flex-1 pr-4">
               <h4 className="text-[16px] text-[#0f2c52] m-0 mb-[6px] font-bold break-words [overflow-wrap:anywhere] [word-break:break-word]">{item.productName}</h4>
               {item.description && <p className="text-[14px] text-[#475569] m-0 mb-[6px] break-words [overflow-wrap:anywhere] [word-break:break-word]">{item.description}</p>}
-              <p className="text-[13px] text-[#64748b] m-0 mb-[12px]">{formatDate(item.analyzedAt)}</p>
+              <p className="text-[13px] text-[#64748b] m-0 mb-[12px]">{formatDisplayDateTime(item.analyzedAt)}</p>
               <div className="flex gap-[16px] mb-[12px]">
                 <span className="text-[14px] font-semibold text-[#1e293b] bg-[#f1f5f9] p-[4px_10px] rounded-[6px]">Cp {item.cp}</span>
                 <span className="text-[14px] font-semibold text-[#1e293b] bg-[#f1f5f9] p-[4px_10px] rounded-[6px]">Cpk {item.cpk}</span>

@@ -6,15 +6,7 @@ import {
 } from 'recharts';
 import { getSpcById, type SpcResult } from '../api/spc_api';
 import { getStatusColor } from '../utils/status_color';
-import { parseUtcDate } from '../../../shared/utils/date_utils';
-
-function formatDate(iso: string) {
-  const d = parseUtcDate(iso) ?? new Date(iso);
-  return d.toLocaleString('en-US', {
-    day: '2-digit', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
-}
+import { formatDisplayDateTime } from '../../../shared/utils/date_utils';
 
 export default function SpcResultDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -59,7 +51,7 @@ export default function SpcResultDetailPage() {
         <div className="flex-[0_0_auto] lg:flex-[0_0_320px] w-full lg:w-auto box-border bg-[#f8fafc] p-[20px] rounded-[8px] border border-[#e2e8f0] min-w-0 max-w-full overflow-hidden">
           <p className="text-[18px] font-bold text-[#0f2c52] m-0 mb-[4px] break-words [overflow-wrap:anywhere] [word-break:break-word]">{result.parameterName}</p>
           {result.description && <p className="text-[14px] text-[#475569] m-0 mb-[6px] break-words [overflow-wrap:anywhere] [word-break:break-word]">{result.description}</p>}
-          <p className="text-[13px] text-[#64748b] m-0 mb-[20px]">Analysis completed on {formatDate(result.analyzedAt)}</p>
+          <p className="text-[13px] text-[#64748b] m-0 mb-[20px]">Analysis completed on {formatDisplayDateTime(result.analyzedAt)}</p>
 
           <div className="flex justify-between items-center py-[8px] border-b border-[#e2e8f0] text-[14px] last:border-b-0">
             <span className="text-[#475569]">Mean</span>
