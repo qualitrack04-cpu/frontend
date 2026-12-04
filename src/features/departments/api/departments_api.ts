@@ -1,4 +1,10 @@
 import api from '../../../shared/api/axios_instance';
+import {
+  buildPaginationParams,
+  parsePagedResponse,
+  type PagedResponse,
+  type PaginationQuery,
+} from '../../../shared/api/pagination';
 
 export interface DepartmentItem {
   id: string;
@@ -27,9 +33,22 @@ export interface UpdateDepartmentPayload {
   color?: string;
 }
 
-export async function getDepartments(): Promise<DepartmentItem[]> {
-  const response = await api.get<DepartmentItem[]>('/departments');
+export async function getDepartments(pagination?: PaginationQuery): Promise<DepartmentItem[]> {
+  const response = await api.get<DepartmentItem[]>('/departments', {
+    params: buildPaginationParams(pagination),
+  });
   return response.data;
+}
+
+export async function getDepartmentsPage(
+  pagination: PaginationQuery = {},
+): Promise<PagedResponse<DepartmentItem>> {
+  const pageNumber = pagination.pageNumber ?? 1;
+  const pageSize = pagination.pageSize ?? 7;
+  const response = await api.get<DepartmentItem[]>('/departments', {
+    params: { pageNumber, pageSize },
+  });
+  return parsePagedResponse<DepartmentItem>(response, pageNumber, pageSize);
 }
 
 export async function getDepartmentById(id: string): Promise<DepartmentItem> {

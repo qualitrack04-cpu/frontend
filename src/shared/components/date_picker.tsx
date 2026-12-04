@@ -139,7 +139,7 @@ export default function DatePicker({ value, onChange, min, max, placeholder = 'd
         type="button"
         className="absolute left-[10px] top-1/2 -translate-y-1/2 bg-transparent border-none p-[6px] text-[#64748b] cursor-pointer flex items-center justify-center hover:text-[#0f2c52]"
         onClick={() => (open ? setOpen(false) : openCalendar())}
-        aria-label="Buka kalender"
+        aria-label="Open calendar"
       >
         <Calendar size={18} />
       </button>
@@ -151,7 +151,7 @@ export default function DatePicker({ value, onChange, min, max, placeholder = 'd
               <ChevronLeft size={18} />
             </button>
             <span>{MONTHS[viewMonth]} {viewYear}</span>
-            <button type="button" onClick={() => shiftMonth(1)} aria-label="Bulan berikutnya" className="bg-transparent border-none p-[4px] rounded-[6px] cursor-pointer text-[#475569] flex hover:bg-[#f1f5f9]">
+            <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month" className="bg-transparent border-none p-[4px] rounded-[6px] cursor-pointer text-[#475569] flex hover:bg-[#f1f5f9]">
               <ChevronRight size={18} />
             </button>
           </div>

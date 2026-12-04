@@ -13,6 +13,55 @@ import {
 } from 'lucide-react';
 import { fileUrl } from '../../../shared/utils/file_url';
 
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|png)$/i;
+
+function isSupportedImageFile(file: File): boolean {
+  const mime = file.type.toLowerCase();
+  if (mime) return ALLOWED_IMAGE_MIME_TYPES.has(mime);
+  return ALLOWED_IMAGE_EXTENSIONS.test(file.name);
+}
+
+/**
+ * Ensures fetched blobs are PNG or JPEG to match Backend FileValidationService
+ * (SkiaSharp only accepts PNG/JPEG; e.g. WebP URLs are converted to JPEG).
+ */
+async function toSupportedPhotoFile(blob: Blob, baseName: string): Promise<File> {
+  const mime = blob.type.toLowerCase();
+  if (mime === 'image/png') {
+    return new File([blob], `${baseName}.png`, { type: 'image/png' });
+  }
+  if (mime === 'image/jpeg' || mime === 'image/jpg') {
+    return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Unsupported or corrupted image data'));
+      image.src = objectUrl;
+    });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas conversion failed');
+    ctx.drawImage(img, 0, 0);
+
+    const jpegBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.92),
+    );
+    if (!jpegBlob) throw new Error('Failed to convert image to JPEG');
+    return new File([jpegBlob], `${baseName}.jpg`, { type: 'image/jpeg' });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 interface ChangePhotoModalProps {
   currentName: string;
   currentRole: string;
@@ -76,11 +125,11 @@ export default function ChangePhotoModal({
   // 1. LOCAL DEVICE: File selection & Drop
   const handleFileSelect = (file: File | null) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setMediaError('Please select a valid image file (JPG, PNG, WebP).');
+    if (!isSupportedImageFile(file)) {
+      setMediaError('Please select a valid image file (JPG or PNG).');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_PHOTO_BYTES) {
       setMediaError('Image size exceeds 5MB limit.');
       return;
     }
@@ -164,7 +213,7 @@ export default function ChangePhotoModal({
         throw new Error('URL does not point to a valid image');
       }
 
-      const file = new File([blob], `web-photo-${Date.now()}.jpg`, { type: blob.type });
+      const file = await toSupportedPhotoFile(blob, `web-photo-${Date.now()}`);
       handleFileSelect(file);
       setWebUrlInput('');
     } catch {
@@ -222,7 +271,7 @@ export default function ChangePhotoModal({
       const response = await fetch(directUrl);
       if (!response.ok) throw new Error('Failed to load Drive file');
       const blob = await response.blob();
-      const file = new File([blob], `drive-photo-${fileId}.jpg`, { type: blob.type || 'image/jpeg' });
+      const file = await toSupportedPhotoFile(blob, `drive-photo-${fileId}`);
       handleFileSelect(file);
       setGdriveInput('');
     } catch {
@@ -270,7 +319,7 @@ export default function ChangePhotoModal({
     try {
       const response = await fetch(url);
       const blob = await response.blob();
-      const file = new File([blob], 'preset-avatar.jpg', { type: blob.type || 'image/jpeg' });
+      const file = await toSupportedPhotoFile(blob, 'preset-avatar');
       handleFileSelect(file);
     } catch {
       setMediaError('Failed to load avatar preset.');
@@ -415,7 +464,7 @@ export default function ChangePhotoModal({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/jpg,image/webp"
+            accept="image/png,image/jpeg,image/jpg"
             hidden
             onChange={handleInputChange}
           />
@@ -498,7 +547,7 @@ export default function ChangePhotoModal({
                 or click to browse from your device
               </p>
               <span className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider mt-2.5">
-                JPG, PNG, WebP up to 5MB
+                JPG, PNG up to 5MB
               </span>
             </div>
           )}

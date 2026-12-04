@@ -132,6 +132,8 @@ export default function EditChecklistPage({
 
       await updateChecklistTemplate(template.id, {
         title,
+        isoStandardId: selectedIsoId || undefined,
+        departmentId: selectedDeptId || undefined,
         standard: standardName,
         department: departmentName,
         items: itemsPayload,

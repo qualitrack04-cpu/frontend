@@ -27,7 +27,6 @@ const ROLE_OPTIONS = [
 
 export default function UsersPage() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   
@@ -44,14 +43,7 @@ export default function UsersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 7;
 
-  // Debounce search
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(searchTerm);
-      setCurrentPage(1);
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [searchTerm]);
+  // Filter changes reset page directly via event handlers; render uses safePage clamp below
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -64,7 +56,8 @@ export default function UsersPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const { data, setData, loading, error, refetch } = useUsers(debouncedSearch, roleFilter, statusFilter);
+  // BE /admin/users searches FullName only and includes Admin; keep search filtering client-side for email & Admin exclusion
+  const { data, setData, loading, error, refetch } = useUsers(undefined, roleFilter, statusFilter);
 
   // In-memory search refinement for email and name
   const filteredUsers = useMemo(() => {
@@ -94,12 +87,14 @@ export default function UsersPage() {
     return list;
   }, [data, searchTerm, roleFilter, statusFilter]);
 
-  // Paginated slice
+  // Paginated slice (clamped cleanly if filter/deletion reduces totalPages)
   const totalResults = filteredUsers.length;
+  const totalPages = Math.max(1, Math.ceil(totalResults / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
   const paginatedUsers = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safePage - 1) * pageSize;
     return filteredUsers.slice(start, start + pageSize);
-  }, [filteredUsers, currentPage, pageSize]);
+  }, [filteredUsers, safePage, pageSize]);
 
 
   const getRoleBadge = (role: string) => {
@@ -134,7 +129,6 @@ export default function UsersPage() {
 
   const handleResetFilters = () => {
     setSearchTerm('');
-    setDebouncedSearch('');
     setRoleFilter('');
     setStatusFilter('');
     setCurrentPage(1);
@@ -177,7 +171,10 @@ export default function UsersPage() {
               type="text"
               placeholder="Search users..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full bg-white border border-slate-200 rounded-lg pl-10 pr-3.5 py-2 text-[14px] text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
             />
           </div>
@@ -442,7 +439,7 @@ export default function UsersPage() {
 
         {/* Pagination Bar */}
         <TablePagination
-          currentPage={currentPage}
+          currentPage={safePage}
           totalResults={totalResults}
           pageSize={pageSize}
           onPageChange={setCurrentPage}

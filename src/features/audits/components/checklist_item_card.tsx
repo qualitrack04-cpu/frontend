@@ -4,6 +4,7 @@ import type { ChecklistItemState } from '../hooks/use_audit_checklist';
 import EvidenceUploadModal from './evidence_upload_modal';
 import { getAuditResponseEvidence } from '../api/upload_api';
 import type { AuditEvidence } from '../api/upload_api';
+import { fileUrl } from '../../../shared/utils/file_url';
 
 interface ChecklistItemCardProps {
   item: ChecklistItemState;
@@ -148,7 +149,7 @@ export default function ChecklistItemCard({
               {evidences.map((file) => (
                 <a
                   key={file.id}
-                  href={file.url}
+                  href={fileUrl(file.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={file.fileName}
@@ -160,7 +161,7 @@ export default function ChecklistItemCard({
                     </div>
                   ) : (
                     <img
-                      src={file.url}
+                      src={fileUrl(file.url)}
                       alt={file.fileName}
                       loading="lazy"
                       className="w-full h-full object-cover"
