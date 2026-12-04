@@ -27,6 +27,7 @@ export interface Finding {
   clauseRef?: string | null;
   status: FindingStatus;
   sessionId?: string | null;
+  checklistItemId?: string | null;
   createdAt?: string;
   foundAt?: string;
 }

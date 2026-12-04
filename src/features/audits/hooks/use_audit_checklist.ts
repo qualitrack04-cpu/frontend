@@ -49,7 +49,7 @@ export function useAuditChecklist(planId: string, scheduleId: string) {
     const merged: ChecklistItemState[] = checklistItemsResponse.items.map((item) => {
       const existing = responses.find((r) => r.checklistItemId === item.id);
       const existingFinding = findings.find(
-        (f: any) =>
+        (f) =>
           f.checklistItemId === item.id ||
           (f.title === item.question && f.clauseRef === item.clauseRef)
       );
