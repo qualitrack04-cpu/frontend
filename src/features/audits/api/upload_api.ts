@@ -9,3 +9,20 @@ export async function uploadAuditResponseEvidence(responseId: string, file: File
   });
   return response.data;
 }
+
+export interface AuditEvidence {
+  id: string;
+  fileName: string;
+  url: string;
+}
+
+export async function getAuditResponseEvidence(
+  responseId: string,
+  signal?: AbortSignal,
+): Promise<AuditEvidence[]> {
+  const response = await axios_instance.get<AuditEvidence[]>(
+    `/uploads/audit-response/${responseId}`,
+    { signal },
+  );
+  return response.data;
+}
