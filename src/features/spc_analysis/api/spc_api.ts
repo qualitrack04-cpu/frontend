@@ -1,4 +1,5 @@
 import axios_instance from '../../../shared/api/axios_instance';
+import { parsePagedResponse } from '../../../shared/api/pagination';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -57,6 +58,9 @@ export interface SpcHistoryResponse {
   endDate: string;
   total: number;
   data: SpcHistoryItem[];
+  pages?: number;
+  currentPage?: number;
+  pageSize?: number;
 }
 
 
@@ -81,8 +85,25 @@ export async function getSpcHistory(params?: {
   period?: string;
   productName?: string;
   status?: string;
+  pageNumber?: number;
+  pageSize?: number;
 }): Promise<SpcHistoryResponse> {
   const res = await axios_instance.get<SpcHistoryResponse>('/spc/history', { params });
+  if (params?.pageNumber !== undefined || params?.pageSize !== undefined) {
+    const paged = parsePagedResponse<SpcHistoryItem>(
+      res,
+      params.pageNumber ?? 1,
+      params.pageSize ?? 10,
+    );
+    return {
+      ...res.data,
+      total: paged.totalCount,
+      data: paged.items,
+      pages: paged.totalPages,
+      currentPage: paged.currentPage,
+      pageSize: paged.pageSize,
+    };
+  }
   return res.data;
 }
 

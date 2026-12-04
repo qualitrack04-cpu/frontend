@@ -5,7 +5,7 @@ import {
   Trash2, 
   AlertCircle
 } from 'lucide-react';
-import { useDepartments } from '../hooks/use_departments';
+import { useDepartmentsPage } from '../hooks/use_departments';
 import {
   createDepartment,
   uploadDepartmentLogo,
@@ -25,11 +25,14 @@ import { formatUpdatedDate } from '../../../shared/utils/date_utils';
 import { fileUrl } from '../../../shared/utils/file_url';
 
 export default function DepartmentsPage() {
-  const { departments, setDepartments, loading, error, refetch } = useDepartments();
-
   // Pagination state (Max 7 items per page)
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 7;
+
+  const { departments, setDepartments, total, loading, error, refetch } = useDepartmentsPage(
+    { pageNumber: currentPage, pageSize },
+    setCurrentPage,
+  );
 
   // Form state for Add New Department
   const [newDeptName, setNewDeptName] = useState('');
@@ -88,16 +91,9 @@ export default function DepartmentsPage() {
     }
   };
 
-  // Department diurutkan alfabetis secara konsisten
-  const sortedDepartments = [...departments].sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
-
-  const totalResults = sortedDepartments.length;
-  const paginatedDepartments = sortedDepartments.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
+  // Department diurutkan alfabetis secara konsisten oleh backend (/api/departments)
+  const totalResults = total;
+  const paginatedDepartments = departments;
 
   return (
     <div className="max-w-full m-0 text-left">

@@ -71,7 +71,7 @@ function DemoVideo() {
       }}
       onPlay={() => { pausedByUser.current = false; }}
     >
-      Browser kamu tidak mendukung pemutaran video.
+      Your browser does not support video playback.
     </video>
   );
 }
@@ -136,7 +136,7 @@ export default function LandingPage() {
             target="_blank"
             rel="noopener noreferrer"
             className="store-btn"
-            aria-label="Download QualiTrack di Google Play"
+            aria-label="Download QualiTrack on Google Play"
           >
             <img className="store-icon" src="/images/google-play-icon.png" alt="" />
             <span>
@@ -151,7 +151,7 @@ export default function LandingPage() {
               <img src="/images/hero-phone-left.png" alt="" />
             </div>
             <div className="phone p-center">
-              <img src="/images/hero-phone-center.png" alt="Tampilan aplikasi QualiTrack" />
+              <img src="/images/hero-phone-center.png" alt="QualiTrack mobile app preview" />
             </div>
             <div className="phone p-right">
               <img src="/images/hero-phone-right.png" alt="" />
@@ -195,7 +195,7 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="about-visual">
-              <img className="about-img" src="/images/about-phone.png" alt="Dashboard QualiTrack" />
+              <img className="about-img" src="/images/about-phone.png" alt="QualiTrack dashboard" />
               <div className="float-card fc-1"><i></i> CAPA closed</div>
               <div className="float-card fc-2"><i></i> 3 new findings</div>
             </div>

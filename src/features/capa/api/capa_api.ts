@@ -1,4 +1,10 @@
 import axios_instance from '../../../shared/api/axios_instance';
+import {
+  buildPaginationParams,
+  getAllPages,
+  parsePagedResponse,
+  type PagedResponse,
+} from '../../../shared/api/pagination';
 
 // Enum / string status dari backend
 export type CapaStatus = string;
@@ -99,7 +105,11 @@ export interface CloseOutPayload {
 }
 
 export interface CapaListParams {
+  statusName?: CapaStatus;
+  /** @deprecated Use statusName instead. Mapped to statusName on request. */
   status?: CapaStatus;
+  pageNumber?: number;
+  pageSize?: number;
 }
 
 // Label untuk badge status di list & detail.
@@ -109,10 +119,39 @@ export const capaStatusLabel: Record<CapaStatus, string> = {
   Closed: 'Done',
 };
 
-// GET /api/capas?status=
+function buildCapaQueryParams(params: CapaListParams = {}): Record<string, string | number> {
+  const query: Record<string, string | number> = {};
+  const statusName = params.statusName ?? params.status;
+  if (statusName) query.statusName = statusName;
+  Object.assign(query, buildPaginationParams(params));
+  return query;
+}
+
+// GET /api/capas?statusName=&pageNumber=&pageSize=
 export async function getCapas(params: CapaListParams = {}): Promise<Capa[]> {
-  const res = await axios_instance.get<any[]>('/capas', { params });
-  return (res.data || []).map(normalizeCapa);
+  if (params.pageNumber !== undefined || params.pageSize !== undefined) {
+    const paged = await getCapasPage(params);
+    return paged.items;
+  }
+
+  const { items } = await getAllPages((pageNumber, pageSize) =>
+    getCapasPage({ ...params, pageNumber, pageSize }),
+  );
+  return items;
+}
+
+// GET /api/capas (paginated)
+export async function getCapasPage(params: CapaListParams = {}): Promise<PagedResponse<Capa>> {
+  const pageNumber = params.pageNumber ?? 1;
+  const pageSize = params.pageSize ?? 10;
+  const res = await axios_instance.get<any[]>('/capas', {
+    params: buildCapaQueryParams({ ...params, pageNumber, pageSize }),
+  });
+  const paged = parsePagedResponse<any>(res, pageNumber, pageSize);
+  return {
+    ...paged,
+    items: paged.items.map(normalizeCapa),
+  };
 }
 
 // GET /api/capas/overdue

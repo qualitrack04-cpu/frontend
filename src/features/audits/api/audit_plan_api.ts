@@ -1,4 +1,10 @@
 import axios_instance from '../../../shared/api/axios_instance';
+import {
+  getAllPages,
+  parsePagedResponse,
+  type PagedResponse,
+  type PaginationQuery,
+} from '../../../shared/api/pagination';
 
 export type AuditPriority = 'Common' |'Priority';
 
@@ -37,9 +43,27 @@ interface ListEnvelope<T> {
   data: T[];
 }
 
-export async function getAuditPlans(): Promise<AuditPlan[]> {
-  const response = await axios_instance.get<ListEnvelope<AuditPlan>>('/audit-plans');
-  return response.data.data;
+export async function getAuditPlansPage(
+  pagination: PaginationQuery = {},
+): Promise<PagedResponse<AuditPlan>> {
+  const pageNumber = pagination.pageNumber ?? 1;
+  const pageSize = pagination.pageSize ?? 10;
+  const response = await axios_instance.get<ListEnvelope<AuditPlan>>('/audit-plans', {
+    params: { pageNumber, pageSize },
+  });
+  return parsePagedResponse<AuditPlan>(response, pageNumber, pageSize);
+}
+
+export async function getAuditPlans(pagination?: PaginationQuery): Promise<AuditPlan[]> {
+  if (pagination?.pageNumber !== undefined || pagination?.pageSize !== undefined) {
+    const paged = await getAuditPlansPage(pagination);
+    return paged.items;
+  }
+
+  const { items } = await getAllPages((pageNumber, pageSize) =>
+    getAuditPlansPage({ pageNumber, pageSize }),
+  );
+  return items;
 }
 
 export async function getAuditPlanById(id: string): Promise<AuditPlan> {

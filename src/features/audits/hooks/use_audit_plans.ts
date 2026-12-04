@@ -44,12 +44,17 @@ export function useAuditPlans() {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    const getScheduleDateMs = (audit: AuditPlan) => {
-      const raw = audit.schedules[0]?.scheduledDate;
+    const parseScheduleTimeMs = (raw?: string | null) => {
       if (!raw) return Number.MAX_SAFE_INTEGER;
       const parsed = parseUtcDate(raw) ?? new Date(raw);
       return Number.isNaN(parsed.getTime()) ? Number.MAX_SAFE_INTEGER : parsed.getTime();
     };
+
+    const getScheduleDateMs = (audit: AuditPlan) =>
+      parseScheduleTimeMs(audit.schedules[0]?.scheduledDate);
+
+    const getCompletedDateMs = (audit: AuditPlan) =>
+      parseScheduleTimeMs(audit.schedules[0]?.completedAt ?? audit.schedules[0]?.scheduledDate);
 
     const isAuditOverdue = (audit: AuditPlan) => {
       const schedule = audit.schedules[0];
@@ -87,14 +92,34 @@ export function useAuditPlans() {
       ? baseList.filter((a) => a.priority === 'Priority' || isAuditOverdue(a))
       : baseList;
 
-    // 3. Sorting: audit belum selesai di atas dan diurutkan berdasarkan jadwal terdekat, selesai di bawah
+    // 3. Sorting (sesuai Mobile 27a2a2e):
+    //    - Audit belum selesai di atas selesai
+    //    - Selesai diurutkan berdasarkan completedAt ?? scheduledDate ascending (paling baru selesai di bawah)
+    //    - Belum selesai: overdue di atas, lalu scheduledDate terdekat, lalu judul A-Z
     return [...filtered].sort((a, b) => {
       const aFinished = !!a.schedules[0]?.isFinished;
       const bFinished = !!b.schedules[0]?.isFinished;
       if (aFinished !== bFinished) {
         return aFinished ? 1 : -1;
       }
-      return getScheduleDateMs(a) - getScheduleDateMs(b);
+
+      if (aFinished) {
+        const completedDiff = getCompletedDateMs(a) - getCompletedDateMs(b);
+        return completedDiff !== 0
+          ? completedDiff
+          : (a.title ?? '').localeCompare(b.title ?? '');
+      }
+
+      const aOverdue = isAuditOverdue(a);
+      const bOverdue = isAuditOverdue(b);
+      if (aOverdue !== bOverdue) {
+        return aOverdue ? -1 : 1;
+      }
+
+      const scheduleDiff = getScheduleDateMs(a) - getScheduleDateMs(b);
+      return scheduleDiff !== 0
+        ? scheduleDiff
+        : (a.title ?? '').localeCompare(b.title ?? '');
     });
   }, [allAudits, tab, selectedDate]);
 

@@ -28,11 +28,15 @@ interface IconConfig {
 }
 
 export default function IsoStandardsPage() {
-  const { data, setData, loading, error, refetch } = useIsoStandards();
-
   // Pagination state (Max 7 items per page)
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 7;
+
+  const { data, setData, loading, error, refetch } = useIsoStandards(
+    undefined,
+    { pageNumber: currentPage, pageSize },
+    setCurrentPage,
+  );
 
   const [editingIso, setEditingIso] = useState<IsoStandard | null>(null);
   const [deletingIso, setDeletingIso] = useState<IsoStandard | null>(null);
@@ -68,11 +72,8 @@ export default function IsoStandardsPage() {
 
 
   const standards = data?.data || [];
-  const totalResults = standards.length;
-  const paginatedStandards = standards.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
+  const totalResults = data?.total ?? standards.length;
+  const paginatedStandards = standards;
 
   return (
     <div className="max-w-full m-0 text-left">

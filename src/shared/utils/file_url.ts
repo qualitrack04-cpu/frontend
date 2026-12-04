@@ -13,8 +13,8 @@ export function fileUrl(path: string | null | undefined): string | undefined {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
 
   if (!base) {
-    // In local development, if base is empty, default to backend server port 5146
-    return `http://localhost:5146${cleanPath}`;
+    // Keep same-origin relative path so Vite proxy (/uploads) in dev and reverse proxy in production both work
+    return cleanPath;
   }
 
   return `${base}${cleanPath}`;

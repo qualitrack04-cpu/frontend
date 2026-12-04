@@ -65,9 +65,9 @@ export default function AddUserModal({ onClose, onSuccess }: AddUserModalProps) 
         role,
       });
 
-      // Activate user status via admin endpoint if needed
+      // Activate user status via admin endpoint if needed (BE search matches FullName)
       try {
-        const usersList = await getUsers(email.trim());
+        const usersList = await getUsers(username.trim());
         const createdUser = usersList.data.find(
           (u) => u.email.toLowerCase() === email.trim().toLowerCase()
         );

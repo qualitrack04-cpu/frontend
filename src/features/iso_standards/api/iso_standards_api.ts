@@ -1,4 +1,5 @@
 import api from '../../../shared/api/axios_instance';
+import { parsePagedResponse, type PaginationQuery } from '../../../shared/api/pagination';
 
 export interface IsoStandard {
   id: string;
@@ -12,14 +13,41 @@ export interface IsoStandard {
 export interface GetIsoStandardsResponse {
   total: number;
   data: IsoStandard[];
+  pages?: number;
+  currentPage?: number;
+  pageSize?: number;
 }
 
-export async function getIsoStandards(isActive?: boolean): Promise<GetIsoStandardsResponse> {
+export async function getIsoStandards(
+  isActive?: boolean,
+  pagination?: PaginationQuery,
+): Promise<GetIsoStandardsResponse> {
   const params = new URLSearchParams();
   if (typeof isActive === 'boolean') {
     params.append('isActive', String(isActive));
   }
-  const response = await api.get(`/admin/iso-standards?${params.toString()}`);
+  if (pagination?.pageNumber !== undefined) {
+    params.append('pageNumber', String(pagination.pageNumber));
+  }
+  if (pagination?.pageSize !== undefined) {
+    params.append('pageSize', String(pagination.pageSize));
+  }
+  const queryString = params.toString() ? `?${params.toString()}` : '';
+  const response = await api.get<GetIsoStandardsResponse>(`/admin/iso-standards${queryString}`);
+  if (pagination?.pageNumber !== undefined || pagination?.pageSize !== undefined) {
+    const paged = parsePagedResponse<IsoStandard>(
+      response,
+      pagination?.pageNumber ?? 1,
+      pagination?.pageSize ?? 7,
+    );
+    return {
+      total: paged.totalCount,
+      data: paged.items,
+      pages: paged.totalPages,
+      currentPage: paged.currentPage,
+      pageSize: paged.pageSize,
+    };
+  }
   return response.data;
 }
 

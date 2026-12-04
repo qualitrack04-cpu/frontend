@@ -1,4 +1,10 @@
 import axios_instance from '../../../shared/api/axios_instance';
+import {
+  buildPaginationParams,
+  getAllPages,
+  parsePagedResponse,
+  type PagedResponse,
+} from '../../../shared/api/pagination';
 
 // Enum / string kategori dari Swagger & Sistem.
 export type FindingCategory = string;
@@ -62,10 +68,13 @@ export interface UpdateFindingPayload {
 
 export interface FindingListParams {
   status?: FindingStatus;
+  categoryName?: FindingCategory;
+  /** @deprecated Use categoryName instead. Mapped to categoryName on request. */
   category?: FindingCategory;
   from?: string;
   to?: string;
-  sessionId?: string;
+  pageNumber?: number;
+  pageSize?: number;
 }
 
 // Label di dropdown form.
@@ -106,25 +115,56 @@ export function normalizeFindingCategory(raw?: string | null): FindingCategory {
   return raw.trim();
 }
 
-// GET /api/findings?status=&category=&from=&to=
-export async function getFindings(params: FindingListParams = {}): Promise<Finding[]> {
-  const res = await axios_instance.get<Finding[]>('/findings', { params });
-  return (res.data || []).map((f: any) => ({
+function normalizeFindingItem(f: any): Finding {
+  return {
     ...f,
     category: normalizeFindingCategory(f.categoryName || f.category),
     status: normalizeFindingStatus(f.status),
-  }));
+  };
+}
+
+function buildFindingQueryParams(params: FindingListParams = {}): Record<string, string | number> {
+  const query: Record<string, string | number> = {};
+  const categoryName = params.categoryName ?? params.category;
+  if (params.status) query.status = params.status;
+  if (categoryName) query.categoryName = categoryName;
+  if (params.from) query.from = params.from;
+  if (params.to) query.to = params.to;
+  Object.assign(query, buildPaginationParams(params));
+  return query;
+}
+
+// GET /api/findings?status=&categoryName=&from=&to=&pageNumber=&pageSize=
+export async function getFindings(params: FindingListParams = {}): Promise<Finding[]> {
+  if (params.pageNumber !== undefined || params.pageSize !== undefined) {
+    const paged = await getFindingsPage(params);
+    return paged.items;
+  }
+
+  const { items } = await getAllPages((pageNumber, pageSize) =>
+    getFindingsPage({ ...params, pageNumber, pageSize }),
+  );
+  return items;
+}
+
+// GET /api/findings (paginated)
+export async function getFindingsPage(params: FindingListParams = {}): Promise<PagedResponse<Finding>> {
+  const pageNumber = params.pageNumber ?? 1;
+  const pageSize = params.pageSize ?? 10;
+  const res = await axios_instance.get<Finding[]>('/findings', {
+    params: buildFindingQueryParams({ ...params, pageNumber, pageSize }),
+  });
+  const paged = parsePagedResponse<any>(res, pageNumber, pageSize);
+  return {
+    ...paged,
+    items: paged.items.map(normalizeFindingItem),
+  };
 }
 
 // GET /api/findings/{id}
 export async function getFinding(id: string): Promise<Finding> {
   const res = await axios_instance.get<Finding>(`/findings/${id}`);
-  const f = res.data;
-  return {
-    ...f,
-    category: normalizeFindingCategory(f.categoryName || f.category),
-    status: normalizeFindingStatus((f as any).status),
-  };
+  return normalizeFindingItem(res.data);
 }
 
 // POST /api/findings
@@ -225,6 +265,6 @@ export async function getFindingsWithoutCapa(): Promise<Finding[]> {
 // GET /api/findings/by-session/{sessionId}
 export async function getFindingsBySession(sessionId: string): Promise<Finding[]> {
   const res = await axios_instance.get<ListEnvelope<Finding>>(`/findings/by-session/${sessionId}`);
-  return res.data.data;
+  return (res.data?.data || []).map(normalizeFindingItem);
 }
 

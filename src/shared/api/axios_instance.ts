@@ -114,10 +114,12 @@ const INDO_ERROR_MAP: Record<string, string> = {
   // CAPA Status (System Config)
   'status capa dengan nama yang sama sudah ada': 'A CAPA status with the same name already exists',
   'status capa tidak ditemukan': 'CAPA status not found',
+  'status capa tidak dapat dihapus karena masih digunakan': 'CAPA status cannot be deleted because it is still in use',
   'order index sudah digunakan oleh status lain': 'Order index is already used by another status',
   // Finding Category (System Config)
   'kategori finding dengan nama yang sama sudah ada': 'A finding category with the same name already exists',
   'kategori finding tidak ditemukan': 'Finding category not found',
+  'kategori finding tidak dapat dihapus karena masih digunakan oleh finding': 'Finding category cannot be deleted because it is still used by existing findings',
   // Finding errors (from FindingController.cs backend)
   'category tidak valid atau tidak aktif': 'Invalid or inactive finding category',
   'finding tidak ditemukan': 'Finding not found',

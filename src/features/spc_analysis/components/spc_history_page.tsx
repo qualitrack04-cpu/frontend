@@ -4,6 +4,7 @@ import { ChevronDown, Check } from 'lucide-react';
 import { getSpcHistory, type SpcHistoryItem } from '../api/spc_api';
 import { getStatusColor } from '../utils/status_color';
 import { formatDisplayDateTime } from '../../../shared/utils/date_utils';
+import TablePagination from '../../../shared/components/table_pagination';
 
 const PERIOD_MAP: Record<string, string> = {
   'All Time': 'all',
@@ -23,6 +24,9 @@ const STATUS_MAP: Record<string, string> = {
 export default function SpcHistoryPage() {
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [periodFilter, setPeriodFilter] = useState('All Time');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+  const [totalResults, setTotalResults] = useState(0);
   const [items, setItems] = useState<SpcHistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,23 +50,39 @@ export default function SpcHistoryPage() {
   }, []);
 
   useEffect(() => {
-    async function fetch() {
+    let cancelled = false;
+    async function fetchHistory() {
       setLoading(true);
       setError(null);
       try {
         const res = await getSpcHistory({
           period: PERIOD_MAP[periodFilter] ?? 'all',
           status: STATUS_MAP[statusFilter] || undefined,
+          pageNumber: currentPage,
+          pageSize,
         });
+        if (cancelled) return;
+        const maxPage = Math.max(1, Math.ceil(res.total / pageSize));
+        if (currentPage > maxPage) {
+          setCurrentPage(maxPage);
+          return;
+        }
         setItems(res.data);
+        setTotalResults(res.total);
       } catch (err: any) {
+        if (cancelled) return;
         setError(err.response?.data?.message ?? 'Failed to load analysis history.');
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
-    fetch();
-  }, [statusFilter, periodFilter]);
+    fetchHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [statusFilter, periodFilter, currentPage, pageSize]);
 
   return (
     <div className="max-w-full m-0 text-left">
@@ -100,6 +120,7 @@ export default function SpcHistoryPage() {
                       type="button"
                       onClick={() => {
                         setStatusFilter(status);
+                        setCurrentPage(1);
                         setOpenStatusDropdown(false);
                       }}
                       className={`w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center justify-between gap-2 border-l-[3.5px] ${
@@ -151,6 +172,7 @@ export default function SpcHistoryPage() {
                       type="button"
                       onClick={() => {
                         setPeriodFilter(period);
+                        setCurrentPage(1);
                         setOpenPeriodDropdown(false);
                       }}
                       className={`w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center justify-between gap-2 border-l-[3.5px] ${
@@ -202,6 +224,17 @@ export default function SpcHistoryPage() {
           </div>
         ))}
       </div>
+
+      {totalResults > 0 && (
+        <div className="mt-6 bg-white border border-[#e2e8f0] rounded-[10px] overflow-hidden">
+          <TablePagination
+            currentPage={currentPage}
+            totalResults={totalResults}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+          />
+        </div>
+      )}
     </div>
   );
 }

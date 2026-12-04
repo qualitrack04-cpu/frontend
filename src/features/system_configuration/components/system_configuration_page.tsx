@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   getTimeZone,
+  getTimeZoneOptions,
   updateTimeZone,
   getDateFormat,
   updateDateFormat,
@@ -19,7 +20,11 @@ import {
   getCapaStatuses,
   deleteCapaStatus,
 } from '../api/system_config_api';
-import type { FindingCategoryItem, CapaStatusItem } from '../api/system_config_api';
+import type {
+  FindingCategoryItem,
+  CapaStatusItem,
+  TimeZoneOption,
+} from '../api/system_config_api';
 import AddCategoryModal from './add_category_modal';
 import EditCategoryModal from './edit_category_modal';
 import AddCapaStatusModal from './add_capa_status_modal';
@@ -64,10 +69,16 @@ function getSyncedStatusColor(st: CapaStatusItem): string {
   return getStatusColor(st.id, st.name);
 }
 
-const TIMEZONE_OPTIONS = [
-  { value: 'WIB', label: 'Asia/Jakarta (UTC+07:00)' },
-  { value: 'WITA', label: 'Asia/Makassar (UTC+08:00)' },
-  { value: 'WIT', label: 'Asia/Jayapura (UTC+09:00)' },
+const TIMEZONE_ENGLISH_NAMES: Record<string, string> = {
+  WIB: 'Western Indonesia Time',
+  WITA: 'Central Indonesia Time',
+  WIT: 'Eastern Indonesia Time',
+};
+
+const FALLBACK_TIMEZONE_OPTIONS: TimeZoneOption[] = [
+  { code: 'WIB', name: TIMEZONE_ENGLISH_NAMES.WIB, systemTimeZoneId: 'SE Asia Standard Time', utcOffsets: 7 },
+  { code: 'WITA', name: TIMEZONE_ENGLISH_NAMES.WITA, systemTimeZoneId: 'Singapore Standard Time', utcOffsets: 8 },
+  { code: 'WIT', name: TIMEZONE_ENGLISH_NAMES.WIT, systemTimeZoneId: 'Tokyo Standard Time', utcOffsets: 9 },
 ];
 
 const DATE_FORMAT_OPTIONS = [
@@ -77,14 +88,17 @@ const DATE_FORMAT_OPTIONS = [
   { value: 'dd-MM-yyyy', label: 'DD-MM-YYYY' },
 ];
 
-const TIMEZONE_OFFSETS: Record<string, number> = {
-  WIB: 7,
-  WITA: 8,
-  WIT: 9,
-};
+function formatTimeZoneOptionLabel(opt: TimeZoneOption): string {
+  const sign = opt.utcOffsets >= 0 ? '+' : '-';
+  const absHours = String(Math.floor(Math.abs(opt.utcOffsets))).padStart(2, '0');
+  const mins = String(Math.round((Math.abs(opt.utcOffsets) % 1) * 60)).padStart(2, '0');
+  const displayName = TIMEZONE_ENGLISH_NAMES[opt.code] ?? opt.name;
+  return `${opt.code} - ${displayName} (UTC${sign}${absHours}:${mins})`;
+}
 
 export default function SystemConfigurationPage() {
   // General Settings state
+  const [timeZoneOptions, setTimeZoneOptions] = useState<TimeZoneOption[]>(FALLBACK_TIMEZONE_OPTIONS);
   const [timeZone, setTimeZone] = useState('WIB');
   const [initialTimeZone, setInitialTimeZone] = useState('WIB');
   const [dateFormat, setDateFormat] = useState('dd MMM yyyy');
@@ -117,12 +131,22 @@ export default function SystemConfigurationPage() {
   // Load General Settings
   const fetchGeneralSettings = async () => {
     try {
-      const [tzRes, dfRes] = await Promise.all([getTimeZone(), getDateFormat()]);
+      const [tzRes, dfRes, tzOptsRes] = await Promise.all([
+        getTimeZone(),
+        getDateFormat(),
+        getTimeZoneOptions().catch(() => [] as TimeZoneOption[]),
+      ]);
+      const resolvedOptions =
+        Array.isArray(tzOptsRes) && tzOptsRes.length > 0 ? tzOptsRes : FALLBACK_TIMEZONE_OPTIONS;
+      if (Array.isArray(tzOptsRes) && tzOptsRes.length > 0) {
+        setTimeZoneOptions(tzOptsRes);
+      }
       if (tzRes?.timeZone) {
         setTimeZone(tzRes.timeZone);
         setInitialTimeZone(tzRes.timeZone);
+        const matchedOpt = resolvedOptions.find((o) => o.code === tzRes.timeZone);
         setSystemDateConfig({
-          utcOffsets: tzRes.utcOffsets ?? TIMEZONE_OFFSETS[tzRes.timeZone] ?? 7,
+          utcOffsets: tzRes.utcOffsets ?? matchedOpt?.utcOffsets ?? 7,
         });
       }
       if (dfRes?.dateFormat) {
@@ -174,10 +198,11 @@ export default function SystemConfigurationPage() {
     setGeneralError(null);
     setGeneralSuccess(false);
     try {
+      const matchedOpt = timeZoneOptions.find((o) => o.code === timeZone);
       await Promise.all([updateTimeZone(timeZone), updateDateFormat(dateFormat)]);
       setSystemDateConfig({
         dateFormat,
-        utcOffsets: TIMEZONE_OFFSETS[timeZone] ?? 7,
+        utcOffsets: matchedOpt?.utcOffsets ?? 7,
         persistFormat: true,
       });
       setInitialTimeZone(timeZone);
@@ -197,6 +222,16 @@ export default function SystemConfigurationPage() {
     setGeneralError(null);
   };
 
+  const openDeleteModal = (target: { type: 'category' | 'status'; id: string; name: string }) => {
+    setDeleteError(null);
+    setDeleteTarget(target);
+  };
+
+  const closeDeleteModal = () => {
+    setDeleteError(null);
+    setDeleteTarget(null);
+  };
+
   // Delete Action
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
@@ -204,21 +239,13 @@ export default function SystemConfigurationPage() {
     setDeleteError(null);
     try {
       if (deleteTarget.type === 'category') {
-        try {
-          await deleteFindingCategory(deleteTarget.id);
-        } catch {
-          // If fallback local item
-        }
+        await deleteFindingCategory(deleteTarget.id);
         setCategories((prev) => prev.filter((c) => c.id !== deleteTarget.id));
       } else {
-        try {
-          await deleteCapaStatus(deleteTarget.id);
-        } catch {
-          // If fallback local item
-        }
+        await deleteCapaStatus(deleteTarget.id);
         setStatuses((prev) => prev.filter((s) => s.id !== deleteTarget.id));
       }
-      setDeleteTarget(null);
+      closeDeleteModal();
     } catch (err: any) {
       setDeleteError(err.response?.data?.message || 'Failed to delete item');
     } finally {
@@ -280,9 +307,9 @@ export default function SystemConfigurationPage() {
                 onChange={(e) => setTimeZone(e.target.value)}
                 className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 pr-10 text-[14px] text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all appearance-none cursor-pointer"
               >
-                {TIMEZONE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                {timeZoneOptions.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {formatTimeZoneOptionLabel(opt)}
                   </option>
                 ))}
               </select>
@@ -444,7 +471,7 @@ export default function SystemConfigurationPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setDeleteTarget({
+                            openDeleteModal({
                               type: 'category',
                               id: cat.id,
                               name: cat.name,
@@ -564,7 +591,7 @@ export default function SystemConfigurationPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setDeleteTarget({
+                            openDeleteModal({
                               type: 'status',
                               id: st.id,
                               name: st.name,
@@ -655,7 +682,7 @@ export default function SystemConfigurationPage() {
             <div className="flex items-center justify-end gap-3">
               <button
                 type="button"
-                onClick={() => setDeleteTarget(null)}
+                onClick={closeDeleteModal}
                 disabled={deleteLoading}
                 className="px-5 py-2.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-[13.5px] transition-colors bg-white cursor-pointer disabled:opacity-50"
               >

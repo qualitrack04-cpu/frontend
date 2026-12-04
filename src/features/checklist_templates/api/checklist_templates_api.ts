@@ -1,4 +1,5 @@
 import api from '../../../shared/api/axios_instance';
+import { getAllPages, parsePagedResponse } from '../../../shared/api/pagination';
 
 export interface ChecklistTemplateItem {
   id: string;
@@ -28,33 +29,41 @@ export interface IsoOption {
   isActive?: boolean;
 }
 
+async function fetchAllFromEndpoint<T>(
+  path: string,
+  queryParams: Record<string, string | boolean | undefined> = {},
+): Promise<T[]> {
+  const { items } = await getAllPages<T>(async (pageNumber, pageSize) => {
+    const params = new URLSearchParams();
+    for (const [key, val] of Object.entries(queryParams)) {
+      if (val !== undefined && val !== '') {
+        params.append(key, String(val));
+      }
+    }
+    params.append('pageNumber', String(pageNumber));
+    params.append('pageSize', String(pageSize));
+    const response = await api.get<unknown>(`${path}?${params.toString()}`);
+    return parsePagedResponse<T>(response, pageNumber, pageSize);
+  });
+  return items;
+}
+
 export async function getChecklistTemplates(
   isoStandardId?: string,
   departmentId?: string
 ): Promise<ChecklistTemplateItem[]> {
-  const params = new URLSearchParams();
-  if (isoStandardId) params.append('isoStandardId', isoStandardId);
-  if (departmentId) params.append('departmentId', departmentId);
-
-  const response = await api.get<any>(`/checklists?${params.toString()}`);
-  if (Array.isArray(response.data)) return response.data;
-  if (Array.isArray(response.data?.data)) return response.data.data;
-  return [];
+  return fetchAllFromEndpoint<ChecklistTemplateItem>('/checklists', {
+    isoStandardId,
+    departmentId,
+  });
 }
 
 export async function getDepartments(): Promise<DepartmentOption[]> {
-  const response = await api.get<any>('/departments');
-  if (Array.isArray(response.data)) return response.data;
-  if (Array.isArray(response.data?.data)) return response.data.data;
-  return [];
+  return fetchAllFromEndpoint<DepartmentOption>('/departments');
 }
 
 export async function getIsoStandards(isActive?: boolean): Promise<IsoOption[]> {
-  const url = isActive !== undefined ? `/admin/iso-standards?isActive=${isActive}` : '/admin/iso-standards';
-  const response = await api.get<any>(url);
-  if (Array.isArray(response.data)) return response.data;
-  if (Array.isArray(response.data?.data)) return response.data.data;
-  return [];
+  return fetchAllFromEndpoint<IsoOption>('/admin/iso-standards', { isActive });
 }
 
 export interface CreateTemplatePayload {
@@ -76,6 +85,8 @@ export async function createChecklistTemplate(payload: CreateTemplatePayload): P
 
 export interface UpdateTemplatePayload {
   title: string;
+  isoStandardId?: string;
+  departmentId?: string;
   standard: string;
   department: string;
   items: {

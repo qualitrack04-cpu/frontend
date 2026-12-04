@@ -1,4 +1,10 @@
 import api from '../../../shared/api/axios_instance';
+import {
+  getAllPages,
+  parsePagedResponse,
+  type PagedResponse,
+  type PaginationQuery,
+} from '../../../shared/api/pagination';
 
 export interface User {
   id: string;
@@ -14,23 +20,67 @@ export interface User {
 export interface GetUsersResponse {
   total: number;
   data: User[];
+  pages?: number;
+  currentPage?: number;
+  pageSize?: number;
 }
 
-export async function getUsers(search?: string, role?: string, status?: string): Promise<GetUsersResponse> {
+async function fetchUsersPaged(
+  search?: string,
+  role?: string,
+  status?: string,
+  pagination?: PaginationQuery,
+): Promise<PagedResponse<User>> {
   const params = new URLSearchParams();
   if (search) params.append('search', search);
   if (role) params.append('role', role);
   if (status) params.append('status', status);
+  const pageNumber = pagination?.pageNumber ?? 1;
+  const pageSize = pagination?.pageSize ?? 7;
+  params.append('pageNumber', String(pageNumber));
+  params.append('pageSize', String(pageSize));
+  const queryString = `?${params.toString()}`;
 
-  try {
-    // Prefer /admin/users which includes ProfilePhotoUrl, full role names, search, and status
-    const response = await api.get(`/admin/users?${params.toString()}`);
-    return response.data;
-  } catch (err: any) {
-    // Fallback: /users
-    const response = await api.get(`/users?${params.toString()}`);
-    return response.data;
+  const fetchEndpoint = async () => {
+    try {
+      // Prefer /admin/users which includes ProfilePhotoUrl, full role names, search, and status
+      return await api.get(`/admin/users${queryString}`);
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        return await api.get(`/users${queryString}`);
+      }
+      throw err;
+    }
+  };
+
+  const response = await fetchEndpoint();
+  return parsePagedResponse<User>(response, pageNumber, pageSize);
+}
+
+export async function getUsers(
+  search?: string,
+  role?: string,
+  status?: string,
+  pagination?: PaginationQuery,
+): Promise<GetUsersResponse> {
+  if (pagination?.pageNumber !== undefined || pagination?.pageSize !== undefined) {
+    const paged = await fetchUsersPaged(search, role, status, pagination);
+    return {
+      total: paged.totalCount,
+      data: paged.items,
+      pages: paged.totalPages,
+      currentPage: paged.currentPage,
+      pageSize: paged.pageSize,
+    };
   }
+
+  const { items, totalCount } = await getAllPages((pageNumber, pageSize) =>
+    fetchUsersPaged(search, role, status, { pageNumber, pageSize }),
+  );
+  return {
+    total: totalCount,
+    data: items,
+  };
 }
 
 export async function getUserById(id: string): Promise<User> {

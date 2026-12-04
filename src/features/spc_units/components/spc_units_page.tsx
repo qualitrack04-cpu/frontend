@@ -9,11 +9,15 @@ import TablePagination from '../../../shared/components/table_pagination';
 import { formatUpdatedDate } from '../../../shared/utils/date_utils';
 
 export default function SpcUnitsPage() {
-  const { units, setUnits, loading, error, refetch } = useSpcUnits();
-
   // Pagination state (Max 7 items per page)
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 7;
+
+  const { units, setUnits, total, loading, error, refetch } = useSpcUnits(
+    undefined,
+    { pageNumber: currentPage, pageSize },
+    setCurrentPage,
+  );
 
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -22,15 +26,8 @@ export default function SpcUnitsPage() {
 
 
 
-  const sortedUnits = [...units].sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
-
-  const totalResults = sortedUnits.length;
-  const paginatedUnits = sortedUnits.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
+  const totalResults = total;
+  const paginatedUnits = units;
 
   return (
     <div className="max-w-full m-0 text-left">
