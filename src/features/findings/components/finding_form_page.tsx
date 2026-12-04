@@ -161,7 +161,16 @@ export default function FindingFormPage({ mode }: Props) {
     e.preventDefault();
     setSubmitted(true);
     setSubmitError(null);
-    if (hasError || (!categoryId && !category)) return;
+    if (hasError || (!categoryId && !category)) {
+      const messages = [
+        errors.title && `Finding Title: ${errors.title}`,
+        errors.category && `Category: ${errors.category}`,
+        errors.description && `Description: ${errors.description}`,
+      ].filter(Boolean);
+
+      setSubmitError(messages.join(' | '));
+      return;
+    }
 
     setSubmitting(true);
     try {
