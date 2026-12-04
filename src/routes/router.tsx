@@ -1,5 +1,38 @@
+import {
+  LandingPage,
+  SignInPage,
+  SignUpPage,
+  ForgotPasswordPage,
+  VerifyOtpPage,
+  ResetPasswordPage,
+  DashboardPage,
+  AuditsPage,
+  FindingsPage,
+  FindingFormPage,
+  FindingDetailPage,
+  CapaPage,
+  CreateCapaPage,
+  CapaDetailPage,
+  SpcAnalysisPage,
+  SpcHistoryPage,
+  SpcResultDetailPage,
+  UsersPage,
+  IsoStandardsPage,
+  DepartmentsPage,
+  ChecklistTemplatesPage,
+  SpcUnitsPage,
+  RecentChangesPage,
+  UsersActivityPage,
+  UserOverviewPage,
+  ProfilePage,
+  EditProfilePage,
+  SystemConfigurationPage,
+  CreateAuditPlanPage,
+  AuditChecklistPage,
+  AuditReportPreviewPage,
+} from './lazy_pages';
+import { Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
-import LandingPage from '../features/landing/components/LandingPage'; // Sesuaikan jika ekspor default/named
 // Layout & Route Protection
 import AppLayout from '../shared/components/layout/app_layout';
 import ProtectedRoute from '../shared/components/protected_route';
@@ -7,56 +40,26 @@ import PublicOnlyRoute from '../shared/components/public_only_route';
 import RoleRoute from '../shared/components/role_route';
 import { ROLES } from '../shared/utils/role';
 // Auth Pages
-import SignInPage from '../features/auth/components/sign_in_page';
-import SignUpPage from '../features/auth/components/sign_up_page';
-import ForgotPasswordPage from '../features/auth/components/forgot_password_page';
-import VerifyOtpPage from '../features/auth/components/verify_otp_page';
-import ResetPasswordPage from '../features/auth/components/reset_password_page';
 // Main Feature Pages
-import DashboardPage from '../features/dashboard/components/dashboard_page';
-import AuditsPage from '../features/audits/components/audits_page';
-import FindingsPage from '../features/findings/components/findings_page';
-import FindingFormPage from '../features/findings/components/finding_form_page';
-import FindingDetailPage from '../features/findings/components/finding_detail_page';
-import CapaPage from '../features/capa/components/capa_page';
-import CreateCapaPage from '../features/capa/components/create_capa_page';
-import CapaDetailPage from '../features/capa/components/capa_detail_page';
-import SpcAnalysisPage from '../features/spc_analysis/components/spc_analysis_page';
-import SpcHistoryPage from '../features/spc_analysis/components/spc_history_page';
-import SpcResultDetailPage from '../features/spc_analysis/components/spc_result_detail_page';
 
-import UsersPage from '../features/users/components/users_page';
-import IsoStandardsPage from '../features/iso_standards/components/iso_standards_page';
-import DepartmentsPage from '../features/departments/components/departments_page';
-import ChecklistTemplatesPage from '../features/checklist_templates/components/checklist_templates_page';
-import SpcUnitsPage from '../features/spc_units/components/spc_units_page';
-import RecentChangesPage from '../features/recent_changes/components/recent_changes_page';
-import UsersActivityPage from '../features/users_activity/components/users_activity_page';
-import UserOverviewPage from '../features/users_activity/components/user_overview_page';
 
-import ProfilePage from '../features/profile/components/profile_page';
-import EditProfilePage from '../features/profile/components/edit_profile_page';
-import SystemConfigurationPage from '../features/system_configuration/components/system_configuration_page';
 
-import CreateAuditPlanPage from '../features/audits/components/create_audit_page';
-import AuditChecklistPage from '../features/audits/components/audit_checklist_page';
-import AuditReportPreviewPage from '../features/audits/components/audit_report_preview_page';
 const router = createBrowserRouter([
   // Hanya untuk yang belum login
 
-  { path: '/', element: <LandingPage /> },
+  { path: '/', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><LandingPage /></Suspense> },
 
   {
     element: <PublicOnlyRoute />,
     children: [
-      { path: '/login', element: <SignInPage /> },
-      { path: '/signup', element: <SignUpPage /> },
+      { path: '/login', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SignInPage /></Suspense> },
+      { path: '/signup', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SignUpPage /></Suspense> },
     ],
   },
-  { path: '/forgot-password', element: <ForgotPasswordPage /> },
-  { path: '/verify-otp', element: <VerifyOtpPage /> },
+  { path: '/forgot-password', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><ForgotPasswordPage /></Suspense> },
+  { path: '/verify-otp', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><VerifyOtpPage /></Suspense> },
   { path: '/verify_otp', element: <Navigate to="/verify-otp" replace /> },
-  { path: '/reset-password', element: <ResetPasswordPage /> },
+  { path: '/reset-password', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><ResetPasswordPage /></Suspense> },
 
   {
     element: <ProtectedRoute />,
@@ -66,50 +69,50 @@ const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           // { index: true, element: <Navigate to="/dashboard" replace /> },
-          { path: '/dashboard', element: <DashboardPage /> },
-          { path: '/audits', element: <AuditsPage /> },
-          { path: '/findings', element: <FindingsPage /> },
-          { path: '/findings/new', element: <FindingFormPage mode="create" /> },
-          { path: '/findings/:id', element: <FindingDetailPage /> },
-          { path: '/findings/:id/edit', element: <FindingFormPage mode="edit" /> },        
-          { path: '/capa', element: <CapaPage /> },
+          { path: '/dashboard', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><DashboardPage /></Suspense> },
+          { path: '/audits', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><AuditsPage /></Suspense> },
+          { path: '/findings', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><FindingsPage /></Suspense> },
+          { path: '/findings/new', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><FindingFormPage mode="create" /></Suspense> },
+          { path: '/findings/:id', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><FindingDetailPage /></Suspense> },
+          { path: '/findings/:id/edit', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><FindingFormPage mode="edit" /></Suspense> },
+          { path: '/capa', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><CapaPage /></Suspense> },
           {
             // Create CAPA hanya untuk Admin, Quality Manager, dan Auditor Internal (Auditee tidak bisa bikin CAPA)
             element: <RoleRoute allow={[ROLES.Admin, ROLES.QualityManager, ROLES.AuditorInternal]} redirectTo="/capa" />,
             children: [
-              { path: '/capa/new', element: <CreateCapaPage /> },
+              { path: '/capa/new', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><CreateCapaPage /></Suspense> },
             ],
           },
-          { path: '/capa/:id', element: <CapaDetailPage /> },
-          { path: '/spc-analysis', element: <SpcAnalysisPage /> },
-          { path: '/spc-analysis/history', element: <SpcHistoryPage /> },
-          { path: '/spc-analysis/history/:id', element: <SpcResultDetailPage /> },
-          { path: '/profile', element: <ProfilePage /> },
-          { path: '/profile/edit', element: <EditProfilePage /> },
+          { path: '/capa/:id', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><CapaDetailPage /></Suspense> },
+          { path: '/spc-analysis', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SpcAnalysisPage /></Suspense> },
+          { path: '/spc-analysis/history', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SpcHistoryPage /></Suspense> },
+          { path: '/spc-analysis/history/:id', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SpcResultDetailPage /></Suspense> },
+          { path: '/profile', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><ProfilePage /></Suspense> },
+          { path: '/profile/edit', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><EditProfilePage /></Suspense> },
           {
             // Create/edit audit plan hanya untuk Admin & Quality Manager
             element: <RoleRoute allow={[ROLES.Admin, ROLES.QualityManager]} redirectTo="/audits" />,
             children: [
-              { path: '/audits/new', element: <CreateAuditPlanPage /> },
-              { path: '/audits/:planId/edit', element: <CreateAuditPlanPage /> },
+              { path: '/audits/new', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><CreateAuditPlanPage /></Suspense> },
+              { path: '/audits/:planId/edit', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><CreateAuditPlanPage /></Suspense> },
             ],
           },
-          { path: '/audits/:planId/schedule/:scheduleId/checklist',element: <AuditChecklistPage />},
-          { path: '/audits/:planId/schedule/:scheduleId/report', element: <AuditReportPreviewPage /> },
+          { path: '/audits/:planId/schedule/:scheduleId/checklist',element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><AuditChecklistPage /></Suspense>},
+          { path: '/audits/:planId/schedule/:scheduleId/report', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><AuditReportPreviewPage /></Suspense> },
           {
             element: <RoleRoute allow={[ROLES.Admin]} redirectTo="/dashboard" />,
             children: [
-              { path: '/users', element: <UsersPage /> },
-              { path: '/iso-standards', element: <IsoStandardsPage /> },
-              { path: '/departments', element: <DepartmentsPage /> },
-              { path: '/templates', element: <ChecklistTemplatesPage /> },
-              { path: '/spc-units', element: <SpcUnitsPage /> },
-              { path: '/recent-changes', element: <RecentChangesPage /> },
-              { path: '/users-activity', element: <UsersActivityPage /> },
-              { path: '/user-overview/:userId', element: <UserOverviewPage /> },
-              { path: '/user-overview', element: <UserOverviewPage /> },
-              { path: '/settings', element: <SystemConfigurationPage /> },
-              { path: '/system-configuration', element: <SystemConfigurationPage /> },
+              { path: '/users', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><UsersPage /></Suspense> },
+              { path: '/iso-standards', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><IsoStandardsPage /></Suspense> },
+              { path: '/departments', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><DepartmentsPage /></Suspense> },
+              { path: '/templates', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><ChecklistTemplatesPage /></Suspense> },
+              { path: '/spc-units', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SpcUnitsPage /></Suspense> },
+              { path: '/recent-changes', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><RecentChangesPage /></Suspense> },
+              { path: '/users-activity', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><UsersActivityPage /></Suspense> },
+              { path: '/user-overview/:userId', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><UserOverviewPage /></Suspense> },
+              { path: '/user-overview', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><UserOverviewPage /></Suspense> },
+              { path: '/settings', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SystemConfigurationPage /></Suspense> },
+              { path: '/system-configuration', element: <Suspense fallback={<div role="status" className="p-6 text-slate-500">Loading...</div>}><SystemConfigurationPage /></Suspense> },
             ],
           },
         ],

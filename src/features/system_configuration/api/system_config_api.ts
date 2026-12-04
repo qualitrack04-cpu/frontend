@@ -1,4 +1,4 @@
-import api from '../../../shared/api/axios_instance';
+import api, { getReferenceData } from '../../../shared/api/axios_instance';
 
 export interface TimeZoneOption {
   code: string;
@@ -71,8 +71,8 @@ export async function updateDateFormat(dateFormat: string) {
 }
 
 // Finding Categories
-export async function getFindingCategories(): Promise<FindingCategoryItem[]> {
-  const res = await api.get('/system-config/finding-categories');
+export async function getFindingCategories(signal?: AbortSignal): Promise<FindingCategoryItem[]> {
+  const res = { data: await getReferenceData<FindingCategoryItem[]>('/system-config/finding-categories', signal) };
   return res.data;
 }
 
@@ -119,8 +119,8 @@ export async function deleteFindingCategory(id: string) {
 }
 
 // CAPA Statuses
-export async function getCapaStatuses(): Promise<CapaStatusItem[]> {
-  const res = await api.get('/system-config/capa-statuses');
+export async function getCapaStatuses(signal?: AbortSignal): Promise<CapaStatusItem[]> {
+  const res = { data: await getReferenceData<CapaStatusItem[]>('/system-config/capa-statuses', signal) };
   return res.data;
 }
 

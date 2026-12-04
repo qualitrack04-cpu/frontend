@@ -1,3 +1,4 @@
+import { InFlightRequests } from './in_flight_requests';
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
@@ -16,8 +17,62 @@ const axios_instance = axios.create({
 
 let hasSwitchedToSecondary = false;
 
-axios_instance.interceptors.request.use((config) => {
+const referenceRequests = new InFlightRequests<unknown>();
+
+export function getReferenceData<T>(
+  url: string,
+  signal?: AbortSignal
+): Promise<T> {
+  if (signal) {
+    return axios_instance.get<T>(url, { signal })
+      .then(response => response.data);
+  }
+
   const token = localStorage.getItem('token');
+  const baseURL = axios_instance.defaults.baseURL;
+
+  const key = JSON.stringify([token, baseURL, url]);
+
+  return referenceRequests.run(key, async () => {
+    if (localStorage.getItem('token') !== token) {
+      throw new axios.CanceledError('Session changed');
+    }
+
+    const response = await axios_instance.get<T>(url, { baseURL });
+
+    if (localStorage.getItem('token') !== token) {
+      throw new axios.CanceledError('Session changed');
+    }
+
+    return response.data;
+  }).then(data => structuredClone(data) as T);
+}
+
+
+type RetryConfig = InternalAxiosRequestConfig & {
+  _retriedSecondary?: boolean;
+  _sessionToken?: string | null;
+  _cacheBusted?: boolean;
+};
+
+axios_instance.interceptors.request.use((config) => {
+  const requestConfig = config as RetryConfig;
+
+  const method = config.method?.toLowerCase();
+  if (method !== 'get' && method !== 'head') {
+    referenceRequests.clear();
+  }
+
+  const token = localStorage.getItem('token');
+
+  if (requestConfig._sessionToken === undefined) {
+    requestConfig._sessionToken = token;
+  }
+
+  if (requestConfig._sessionToken !== token) {
+    throw new axios.CanceledError('Session changed');
+  }
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -30,8 +85,11 @@ axios_instance.interceptors.request.use((config) => {
     config.headers['Expires'] = '0';
 
     // Tambahkan timestamp query parameter agar URL unik dan browser tidak pernah menyajikan dari cache
-    const separator = config.url?.includes('?') ? '&' : '?';
-    config.url = `${config.url}${separator}_t=${Date.now()}`;
+    if (!requestConfig._cacheBusted) {
+      const separator = config.url?.includes('?') ? '&' : '?';
+      config.url = `${config.url}${separator}_t=${Date.now()}`;
+      requestConfig._cacheBusted = true;
+    }
   }
 
   return config;
@@ -198,12 +256,22 @@ function translateIndoMessage(msg?: string): string | undefined {
 
 axios_instance.interceptors.response.use(
   (response) => {
+    const method = response.config.method?.toLowerCase();
+    if (method !== 'get' && method !== 'head') {
+      referenceRequests.clear();
+    }
+
     if (response.data && typeof response.data === 'object' && typeof (response.data as any).message === 'string') {
       (response.data as any).message = translateIndoMessage((response.data as any).message) || (response.data as any).message;
     }
     return response;
   },
   async (error: AxiosError) => {
+    const failedMethod = error.config?.method?.toLowerCase();
+    if (failedMethod && failedMethod !== 'get' && failedMethod !== 'head') {
+      referenceRequests.clear();
+    }
+
     if (error.response?.data && typeof error.response.data === 'object') {
       const data = error.response.data as Record<string, any>;
       if (typeof data.message === 'string') {
@@ -225,15 +293,30 @@ axios_instance.interceptors.response.use(
         }
       }
     }
-    const config = error.config as (InternalAxiosRequestConfig & { _retriedSecondary?: boolean }) | undefined;
+    const config = error.config as RetryConfig | undefined;
+
+    if (axios.isCancel(error) || config?.signal?.aborted) {
+      return Promise.reject(error);
+    }
+
+    const method = config?.method?.toLowerCase();
+    const isReadRequest = method === 'get' || method === 'head';
+
+    const sameSession =
+      config !== undefined &&
+      config._sessionToken === localStorage.getItem('token');
 
     // If request to primary API completely failed due to network error and secondary API exists, auto retry with secondary
     if (
       !hasSwitchedToSecondary &&
       secondaryUrl &&
       config &&
+      isReadRequest &&
+      sameSession &&
       !config._retriedSecondary &&
-      (!error.response || error.code === 'ERR_NETWORK')
+      config.baseURL !== secondaryUrl &&
+      !error.response &&
+      error.code === 'ERR_NETWORK'
     ) {
       config._retriedSecondary = true;
       hasSwitchedToSecondary = true;
@@ -248,7 +331,7 @@ axios_instance.interceptors.response.use(
     const isAuthAttempt =
       url.includes('/login') || url.includes('/forgot-password');
 
-    if (status === 401 && !isAuthAttempt) {
+    if (status === 401 && !isAuthAttempt && sameSession) {
       localStorage.removeItem('token');
       localStorage.removeItem('role');
       localStorage.removeItem('fullName');

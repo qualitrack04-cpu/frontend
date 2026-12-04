@@ -74,9 +74,8 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
     try {
       const profile = await getProfile();
-      // Pastikan sesi belum di-logout ketika request getProfile sedang berjalan.
-      if (!localStorage.getItem('token')) {
-        setRole('');
+      // Ignore responses belonging to a previous session.
+      if (localStorage.getItem('token') !== token) {
         return;
       }
 
@@ -103,7 +102,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     } catch {
       // Error 401 sudah ditangani interceptor axios_instance.
     } finally {
-      setLoading(false);
+      if (localStorage.getItem('token') === token) {
+        setLoading(false);
+      }
     }
   }, []);
 

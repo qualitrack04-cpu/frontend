@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, ClipboardList } from 'lucide-react';
 import { useCapaDetail } from '../hooks/use_capa_detail';
-import { useFetch } from '../../../shared/hooks/use_fetch';
+import { useAbortableFetch } from '../../../shared/hooks/use_fetch';
 import { getCapaStatuses } from '../../system_configuration/api/system_config_api';
 import CapaStatusBadge from './capa_status_badge';
 import { formatDisplayDate } from '../../../shared/utils/date_utils';
@@ -19,7 +19,7 @@ function initials(name?: string | null) {
 export default function CapaDetailPage() {
   const { id = '' } = useParams();
   const { capa, loading, error } = useCapaDetail(id);
-  const { data: statuses } = useFetch(getCapaStatuses);
+  const { data: statuses } = useAbortableFetch(getCapaStatuses);
 
   return (
     <div className="max-w-full m-0 text-left">
