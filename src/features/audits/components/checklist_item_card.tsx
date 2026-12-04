@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { X, Check, Pencil } from 'lucide-react';
 import type { ChecklistItemState } from '../hooks/use_audit_checklist';
 import EvidenceUploadModal from './evidence_upload_modal';
+import { getAuditResponseEvidence } from '../api/upload_api';
+import type { AuditEvidence } from '../api/upload_api';
 
 interface ChecklistItemCardProps {
   item: ChecklistItemState;
@@ -19,6 +21,36 @@ export default function ChecklistItemCard({
   const [findingText, setFindingText] = useState(item.findingText ?? '');
   const [isOpenInput, setIsOpenInput] = useState<boolean | null>(null);
   const [showEvidenceModal, setShowEvidenceModal] = useState(false);
+  const [evidences, setEvidences] = useState<AuditEvidence[]>([]);
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
+  const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [evidenceRevision, setEvidenceRevision] = useState(0);
+
+  useEffect(() => {
+    setEvidences([]);
+    setEvidenceError(null);
+    setEvidenceLoading(false);
+
+    if (!item.responseId || item.status !== 'pass') return;
+
+    const controller = new AbortController();
+    setEvidenceLoading(true);
+
+    getAuditResponseEvidence(item.responseId, controller.signal)
+      .then((files) => {
+        if (!controller.signal.aborted) setEvidences(files);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setEvidenceError('Failed to load evidence');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setEvidenceLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [item.responseId, item.status, evidenceRevision]);
 
   useEffect(() => {
     if (item.findingText !== undefined) {
@@ -97,6 +129,50 @@ export default function ChecklistItemCard({
         </button>
       </div>
 
+      {item.status === 'pass' && (
+        <div className="mt-4">
+          {evidenceLoading && (
+            <p className="text-sm text-slate-500">Loading evidence...</p>
+          )}
+          {evidenceError && (
+            <button
+              type="button"
+              className="text-sm text-red-600 underline"
+              onClick={() => setEvidenceRevision((v) => v + 1)}
+            >
+              {evidenceError}. Retry
+            </button>
+          )}
+          {evidences.length > 0 && (
+            <div className="flex flex-wrap gap-3">
+              {evidences.map((file) => (
+                <a
+                  key={file.id}
+                  href={file.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={file.fileName}
+                  className="block w-[150px] h-[114px] rounded-[8px] overflow-hidden bg-slate-100"
+                >
+                  {/\.pdf$/i.test(file.fileName) ? (
+                    <div className="flex items-center justify-center h-full text-sm text-[#0f2c52]">
+                      View PDF
+                    </div>
+                  ) : (
+                    <img
+                      src={file.url}
+                      alt={file.fileName}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {showFindingInput && (
         <div className="mt-[20px] pt-[20px] border-t border-[#e2e8f0] flex flex-col gap-[12px]">
           <textarea
@@ -137,6 +213,7 @@ export default function ChecklistItemCard({
           onClose={() => setShowEvidenceModal(false)}
           onSuccess={() => {
             setShowEvidenceModal(false);
+            setEvidenceRevision((v) => v + 1);
             onEvidenceUploaded();
           }}
         />
