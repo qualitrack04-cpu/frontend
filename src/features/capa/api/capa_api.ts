@@ -105,6 +105,7 @@ export interface CloseOutPayload {
 }
 
 export interface CapaListParams {
+  operational?: boolean;
   statusName?: CapaStatus;
   /** @deprecated Use statusName instead. Mapped to statusName on request. */
   status?: CapaStatus;
@@ -124,6 +125,7 @@ function buildCapaQueryParams(params: CapaListParams = {}): Record<string, strin
   const statusName = params.statusName ?? params.status;
   if (statusName) query.statusName = statusName;
   Object.assign(query, buildPaginationParams(params));
+  if (params.operational) query.operational = 'true';
   return query;
 }
 

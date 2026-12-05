@@ -1,5 +1,6 @@
 import { Calendar, X } from 'lucide-react';
 import AuditCard from './audit_card';
+import TablePagination from '../../../shared/components/table_pagination';
 import AuditCalendar from './audit_calendar';
 import { useAuditPlans } from '../hooks/use_audit_plans';
 import { canManageAuditPlansFor } from '../../../shared/utils/role';
@@ -17,6 +18,10 @@ export default function AuditsPage() {
     selectedDate,
     setSelectedDate,
     handleDelete,
+    currentPage,
+    setCurrentPage,
+    totalResults,
+    pageSize,
   } = useAuditPlans();
   const { role } = useRole();
 
@@ -46,6 +51,12 @@ export default function AuditsPage() {
             onClick={() => setTab('priority')}
           >
             Priority
+          </button>
+          <button
+            className={`border-none px-[18px] py-[8px] rounded-[8px] text-[14px] font-semibold cursor-pointer ${tab === 'overdue' ? 'bg-white text-[#0f2c52] shadow-sm' : 'bg-transparent text-[#64748b]'}`}
+            onClick={() => setTab('overdue')}
+          >
+            Overdue
           </button>
         </div>
 
@@ -82,6 +93,14 @@ export default function AuditsPage() {
           <AuditCard key={audit.id} audit={audit} onDelete={handleDelete} />
         ))}
       </div>
+      {!selectedDate && !loading && !error && totalResults > 0 && (
+        <TablePagination
+          currentPage={currentPage}
+          totalResults={totalResults}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
+      )}
     </div>
   );
 }

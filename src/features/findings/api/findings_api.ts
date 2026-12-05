@@ -67,6 +67,7 @@ export interface UpdateFindingPayload {
 }
 
 export interface FindingListParams {
+  operational?: boolean;
   status?: FindingStatus;
   categoryName?: FindingCategory;
   /** @deprecated Use categoryName instead. Mapped to categoryName on request. */
@@ -131,6 +132,7 @@ function buildFindingQueryParams(params: FindingListParams = {}): Record<string,
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
   Object.assign(query, buildPaginationParams(params));
+  if (params.operational) query.operational = 'true';
   return query;
 }
 

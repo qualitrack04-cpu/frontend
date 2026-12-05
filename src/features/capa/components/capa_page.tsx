@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { canCreateCapaFor } from '../../../shared/utils/role';
 import { useRole } from '../../../shared/context/role_context';
 import { useFetch } from '../../../shared/hooks/use_fetch';
-import { getCapas, updateCapaStatus, type Capa } from '../api/capa_api';
+import { getCapasPage, updateCapaStatus, type Capa } from '../api/capa_api';
 import {
   getCapaStatuses,
   getFindingCategories,
@@ -12,11 +12,16 @@ import {
   type FindingCategoryItem,
 } from '../../system_configuration/api/system_config_api';
 import CapaCard from './capa_card';
+import TablePagination from '../../../shared/components/table_pagination';
+
+const PAGE_SIZE = 10;
 
 export default function CapaPage() {
-  const { data, loading, error } = useFetch(async () => {
-    const [capasData, capaStatuses, categories] = await Promise.all([
-      getCapas(),
+  const [currentPage, setCurrentPage] = useState(1);
+  const [revision, setRevision] = useState(0);
+
+  const { data } = useFetch(async () => {
+    const [capaStatuses, categories] = await Promise.all([
       getCapaStatuses().catch(() => [] as CapaStatusItem[]),
       getFindingCategories().catch(() => [] as FindingCategoryItem[]),
     ]);
@@ -36,12 +41,21 @@ export default function CapaPage() {
     }
 
     return {
-      capas: capasData || [],
       availableStatuses: capaStatuses || [],
       colorMap,
     };
   });
 
+  const { data: paged, loading, error } = useFetch(
+    () => getCapasPage({
+      operational: true,
+      pageNumber: currentPage,
+      pageSize: PAGE_SIZE,
+    }),
+    [currentPage, revision],
+  );
+
+  const totalResults = paged?.totalCount ?? 0;
   const [items, setItems] = useState<Capa[]>([]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -49,12 +63,18 @@ export default function CapaPage() {
   const allowCreate = canCreateCapaFor(role);
 
   useEffect(() => {
-    if (data?.capas) {
-      setItems(data.capas);
+    if (!loading && !error && paged) {
+      setItems(paged.items);
+
+      const lastPage = Math.max(1, paged.totalPages);
+      if (currentPage > lastPage) {
+        setCurrentPage(lastPage);
+      }
     }
-  }, [data?.capas]);
+  }, [paged, loading, error, currentPage]);
 
   async function handleStatusChange(id: string, newStatusName: string, newStatusId: string) {
+    if (updatingId !== null) return;
     setStatusError(null);
     setUpdatingId(id);
     const prev = items;
@@ -72,6 +92,7 @@ export default function CapaPage() {
     );
     try {
       await updateCapaStatus(id, newStatusId);
+      setRevision((value) => value + 1);
     } catch (err: any) {
       setItems(prev);
       setStatusError(err.response?.data?.message ?? 'Failed to update CAPA status.');
@@ -102,7 +123,7 @@ export default function CapaPage() {
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-w-0 max-w-full">
-        {items.map((capa) => (
+        {(!loading && !error ? items : []).map((capa) => (
           <CapaCard
             key={capa.id}
             capa={capa}
@@ -113,6 +134,16 @@ export default function CapaPage() {
           />
         ))}
       </div>
+      {!loading && !error && totalResults > 0 && (
+        <TablePagination
+          currentPage={currentPage}
+          totalResults={totalResults}
+          pageSize={PAGE_SIZE}
+          onPageChange={(page) => {
+            if (updatingId === null) setCurrentPage(page);
+          }}
+        />
+      )}
     </div>
   );
 }

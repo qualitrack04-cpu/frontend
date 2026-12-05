@@ -2,17 +2,13 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useFetch } from '../../../shared/hooks/use_fetch';
-import { categoryBadgeLabel, getFindings } from '../api/findings_api';
+import { categoryBadgeLabel, getFindingsPage } from '../api/findings_api';
 import { getFindingCategories, type FindingCategoryItem } from '../../system_configuration/api/system_config_api';
 import { getCategoryColor } from '../../system_configuration/utils/color_storage';
 import FindingCard from './finding_card';
+import TablePagination from '../../../shared/components/table_pagination';
 
-function categoryRank(name: string): number {
-  const key = name.toLowerCase().replace(/[\s_-]/g, '');
-  if (key === 'majornc') return 0;
-  if (key === 'minornc') return 1;
-  return 2;
-}
+const PAGE_SIZE = 10;
 
 function resolveCategoryColor(cat: Pick<FindingCategoryItem, 'id' | 'name' | 'hexaCode'>): string {
   if (cat.hexaCode && cat.hexaCode.trim()) return cat.hexaCode.trim();
@@ -26,16 +22,16 @@ function resolveCategoryColor(cat: Pick<FindingCategoryItem, 'id' | 'name' | 'he
 export default function FindingsPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
-  const { data, loading, error } = useFetch(async () => {
-    const [findings, rawCategories] = await Promise.all([
-      getFindings(),
-      getFindingCategories().catch(() => [] as FindingCategoryItem[]),
-    ]);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const { data } = useFetch(async () => {
+    const rawCategories = await getFindingCategories()
+      .catch(() => [] as FindingCategoryItem[]);
 
     const activeCategories = (Array.isArray(rawCategories) ? rawCategories : [])
       .filter((c) => c.isActive !== false)
       .sort((a, b) => {
-        const r = categoryRank(a.name) - categoryRank(b.name);
+        const r = a.severity - b.severity;
         return r !== 0 ? r : a.name.localeCompare(b.name);
       });
 
@@ -53,7 +49,6 @@ export default function FindingsPage() {
     }
 
     return {
-      findings: findings || [],
       categories: activeCategories,
       colorMap,
     };
@@ -67,25 +62,18 @@ export default function FindingsPage() {
     [categories, selectedCategoryId]
   );
 
-  const findingsList = useMemo(() => {
-    const list = data?.findings || [];
-    const filtered = !selectedCategory
-      ? list
-      : list.filter((f) => {
-          if (f.categoryId && selectedCategory.id) {
-            return f.categoryId === selectedCategory.id;
-          }
-          const fCat = (f.categoryName || f.category || '').trim().toLowerCase();
-          return fCat === selectedCategory.name.trim().toLowerCase();
-        });
+  const { data: paged, loading, error } = useFetch(
+    () => getFindingsPage({
+      operational: true,
+      pageNumber: currentPage,
+      pageSize: PAGE_SIZE,
+      categoryName: selectedCategory?.name,
+    }),
+    [currentPage, selectedCategory?.name],
+  );
 
-    return [...filtered].sort((a, b) => {
-      const aName = a.categoryName || a.category || '';
-      const bName = b.categoryName || b.category || '';
-      const r = categoryRank(aName) - categoryRank(bName);
-      return r !== 0 ? r : aName.localeCompare(bName);
-    });
-  }, [data?.findings, selectedCategory]);
+  const findingsList = loading || error ? [] : paged?.items ?? [];
+  const totalResults = paged?.totalCount ?? 0;
 
   return (
     <div className="max-w-full m-0 text-left">
@@ -101,7 +89,7 @@ export default function FindingsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSelectedCategoryId(null)}
+            onClick={() => { setSelectedCategoryId(null); setCurrentPage(1); }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] text-[13px] cursor-pointer transition-all"
             style={{
               backgroundColor: selectedCategory === null ? '#EFF6FF' : '#FFFFFF',
@@ -122,7 +110,7 @@ export default function FindingsPage() {
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategoryId(cat.id)}
+                onClick={() => { setSelectedCategoryId(cat.id); setCurrentPage(1); }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] text-[13px] cursor-pointer transition-all"
                 style={{
                   backgroundColor: selected ? `${color}14` : '#FFFFFF',
@@ -143,7 +131,7 @@ export default function FindingsPage() {
 
         {!loading && !error && (
           <span className="text-[13px] font-medium text-slate-500">
-            Showing {findingsList.length} {findingsList.length === 1 ? 'finding' : 'findings'}
+            Showing {findingsList.length} of {totalResults} findings
           </span>
         )}
       </div>
@@ -163,6 +151,14 @@ export default function FindingsPage() {
           <FindingCard key={finding.id} finding={finding} categoryColors={colorMap} />
         ))}
       </div>
+      {!loading && !error && totalResults > 0 && (
+        <TablePagination
+          currentPage={currentPage}
+          totalResults={totalResults}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
+      )}
     </div>
   );
 }

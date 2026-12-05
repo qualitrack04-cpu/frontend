@@ -43,13 +43,27 @@ interface ListEnvelope<T> {
   data: T[];
 }
 
+export interface AuditPlanListParams extends PaginationQuery {
+  operational?: boolean;
+  filter?: 'all' | 'priority' | 'overdue';
+}
+
 export async function getAuditPlansPage(
-  pagination: PaginationQuery = {},
+  pagination: AuditPlanListParams = {},
 ): Promise<PagedResponse<AuditPlan>> {
   const pageNumber = pagination.pageNumber ?? 1;
   const pageSize = pagination.pageSize ?? 10;
   const response = await axios_instance.get<ListEnvelope<AuditPlan>>('/audit-plans', {
-    params: { pageNumber, pageSize },
+    params: {
+      pageNumber,
+      pageSize,
+      ...(pagination.operational
+        ? {
+            operational: true,
+            filter: pagination.filter ?? 'all',
+          }
+        : {}),
+    },
   });
   return parsePagedResponse<AuditPlan>(response, pageNumber, pageSize);
 }

@@ -1,15 +1,43 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { getAuditPlans, deleteAuditPlan, type AuditPlan } from '../api/audit_plan_api';
+import { getAuditPlans, getAuditPlansPage, deleteAuditPlan, type AuditPlan } from '../api/audit_plan_api';
 import { parseUtcDate, toLocalIsoDate } from '../../../shared/utils/date_utils';
 
-export type AuditTab = 'all' | 'priority';
+import { useFetch } from '../../../shared/hooks/use_fetch';
+
+export type AuditTab = 'all' | 'priority' | 'overdue';
+
+const PAGE_SIZE = 10;
 
 export function useAuditPlans() {
   const [allAudits, setAllAudits] = useState<AuditPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<AuditTab>('all');
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [tab, setTabState] = useState<AuditTab>('all');
+  const [selectedDate, setSelectedDateState] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [revision, setRevision] = useState(0);
+
+  const setTab = (value: AuditTab) => {
+    setTabState(value);
+    setCurrentPage(1);
+  };
+
+  const setSelectedDate = (value: string | null) => {
+    setSelectedDateState(value);
+    setCurrentPage(1);
+  };
+
+  const operational = useFetch(
+    () => selectedDate
+      ? Promise.resolve(null)
+      : getAuditPlansPage({
+          operational: true,
+          filter: tab,
+          pageNumber: currentPage,
+          pageSize: PAGE_SIZE,
+        }),
+    [tab, currentPage, selectedDate, revision],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,6 +63,7 @@ export function useAuditPlans() {
     try {
       await deleteAuditPlan(id);
       setAllAudits((prev) => prev.filter((a) => a.id !== id));
+      setRevision((value) => value + 1);
     } catch (err: any) {
       setError(err.response?.data?.message ?? 'Failed to delete audit plan');
     }
@@ -90,7 +119,9 @@ export function useAuditPlans() {
     // 2. Tab filter: 'priority' mencakup priority flag ATAU overdue (sesuai Mobile)
     const filtered = tab === 'priority'
       ? baseList.filter((a) => a.priority === 'Priority' || isAuditOverdue(a))
-      : baseList;
+      : tab === 'overdue'
+        ? baseList.filter(isAuditOverdue)
+        : baseList;
 
     // 3. Sorting (sesuai Mobile 27a2a2e):
     //    - Audit belum selesai di atas selesai
@@ -123,11 +154,30 @@ export function useAuditPlans() {
     });
   }, [allAudits, tab, selectedDate]);
 
+  const totalResults = selectedDate
+    ? audits.length
+    : operational.data?.totalCount ?? 0;
+
+  useEffect(() => {
+    if (!selectedDate && !operational.loading && operational.data) {
+      const lastPage = Math.max(1, operational.data.totalPages);
+      if (currentPage > lastPage) setCurrentPage(lastPage);
+    }
+  }, [selectedDate, operational.loading, operational.data, currentPage]);
+
   return {
-    audits,
+    audits: selectedDate
+      ? audits
+      : operational.loading || operational.error
+        ? []
+        : operational.data?.items ?? [],
     allAudits,
-    loading,
-    error,
+    loading: selectedDate ? loading : operational.loading,
+    error: selectedDate ? error : operational.error ?? error,
+    currentPage,
+    setCurrentPage,
+    totalResults,
+    pageSize: PAGE_SIZE,
     tab,
     setTab,
     selectedDate,
