@@ -240,6 +240,10 @@ const INDO_ERROR_MAP: Record<string, string> = {
   'format id tidak valid': 'Invalid ID format',
   // Audit session & responses
   'sesi audit tidak ditemukan': 'Audit session not found',
+  'audit session tidak ditemukan': 'Audit session not found',
+  'checklist item tidak ditemukan': 'Checklist item not found',
+  'checklist item tidak sesuai dengan audit session': 'Checklist item does not belong to this audit session',
+  'clauseref pada checklist item belum diisi': 'Clause reference on the checklist item is not configured yet',
   'session sudah selesai, jawaban tidak bisa diubah': 'Audit session is already completed, responses cannot be modified.',
   'jawaban berhasil disimpan': 'Response saved successfully',
   'tidak ada foto profil yang bisa dihapus': 'No profile photo to delete',

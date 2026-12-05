@@ -134,6 +134,7 @@ export default function FindingFormPage({ mode }: Props) {
   const reporterName = isEdit
     ? (loaded?.reporterName ?? '')
     : (localStorage.getItem('fullName') ?? '');
+  const isChecklistLinked = Boolean(checklistItemId || (isEdit && loaded?.checklistItemId));
 
   const deptOptions = useMemo(() => {
     const list = (departmentsFetch.data || [])
@@ -532,6 +533,38 @@ export default function FindingFormPage({ mode }: Props) {
                 <span>{reporterName || 'Unknown'}</span>
               </div>
               <span className="text-[11.5px] text-[#94a3b8] italic">Auto-filled from your profile</span>
+            </div>
+
+            <div className="mt-[20px] flex flex-col gap-[6px]">
+              <label
+                className="block text-[12px] font-bold text-[#64748b] uppercase tracking-[0.5px]"
+                htmlFor={isChecklistLinked ? undefined : 'fd-clause-ref'}
+              >
+                Clause Reference
+              </label>
+              {isChecklistLinked ? (
+                <>
+                  <div className="flex items-center gap-[8px] bg-[#f1f5f9] p-[10px_14px] rounded-[6px] text-[#64748b] text-[13.5px] font-semibold border border-[#e2e8f0]">
+                    <Lock size={14} className="shrink-0" />
+                    <span className="break-words [overflow-wrap:anywhere]">
+                      {clauseRef || 'Resolved from linked checklist item'}
+                    </span>
+                  </div>
+                  <span className="text-[11.5px] text-[#94a3b8] italic">
+                    Preserved from the linked checklist item
+                  </span>
+                </>
+              ) : (
+                <input
+                  id="fd-clause-ref"
+                  type="text"
+                  className="w-full p-[10px_14px] border border-[#e2e8f0] rounded-[6px] font-inherit text-[13.5px] text-[#1e293b] bg-[#f8fafc] transition-all duration-200 focus:outline-none focus:border-[#0f2c52] focus:ring-[3px] focus:ring-[rgba(15,44,82,0.1)] focus:bg-white"
+                  placeholder="e.g. Clause 7.1.5 (Optional)"
+                  value={clauseRef}
+                  maxLength={100}
+                  onChange={(e) => setClauseRef(e.target.value)}
+                />
+              )}
             </div>
           </section>
 
