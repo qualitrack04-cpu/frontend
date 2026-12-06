@@ -109,13 +109,11 @@ export default function SystemConfigurationPage() {
 
   // Finding Categories state
   const [categories, setCategories] = useState<FindingCategoryItem[]>([]);
-  const [, setLoadingCategories] = useState(true);
   const [isAddCatOpen, setIsAddCatOpen] = useState(false);
   const [editCat, setEditCat] = useState<FindingCategoryItem | null>(null);
 
   // CAPA Statuses state
   const [statuses, setStatuses] = useState<CapaStatusItem[]>([]);
-  const [, setLoadingStatuses] = useState(true);
   const [isAddStatusOpen, setIsAddStatusOpen] = useState(false);
   const [editStatus, setEditStatus] = useState<CapaStatusItem | null>(null);
 
@@ -128,68 +126,89 @@ export default function SystemConfigurationPage() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // Load General Settings
-  const fetchGeneralSettings = async () => {
-    try {
-      const [tzRes, dfRes, tzOptsRes] = await Promise.all([
-        getTimeZone(),
-        getDateFormat(),
-        getTimeZoneOptions().catch(() => [] as TimeZoneOption[]),
-      ]);
-      const resolvedOptions =
-        Array.isArray(tzOptsRes) && tzOptsRes.length > 0 ? tzOptsRes : FALLBACK_TIMEZONE_OPTIONS;
-      if (Array.isArray(tzOptsRes) && tzOptsRes.length > 0) {
-        setTimeZoneOptions(tzOptsRes);
-      }
-      if (tzRes?.timeZone) {
-        setTimeZone(tzRes.timeZone);
-        setInitialTimeZone(tzRes.timeZone);
-        const matchedOpt = resolvedOptions.find((o) => o.code === tzRes.timeZone);
-        setSystemDateConfig({
-          utcOffsets: tzRes.utcOffsets ?? matchedOpt?.utcOffsets ?? 7,
-        });
-      }
-      if (dfRes?.dateFormat) {
-        const normalizedFormat =
-          dfRes.dateFormat === 'dd MMMM yyyy' ? 'dd MMM yyyy' : dfRes.dateFormat;
-        setDateFormat(normalizedFormat);
-        setInitialDateFormat(normalizedFormat);
-      }
-    } catch (err) {
-      console.error('Failed to load general settings', err);
-    }
-  };
-
   // Load Categories
   const fetchCategories = async () => {
-    setLoadingCategories(true);
     try {
       const data = await getFindingCategories();
       setCategories(data || []);
     } catch (err) {
       console.error('Failed to load finding categories', err);
-    } finally {
-      setLoadingCategories(false);
     }
   };
 
   // Load CAPA Statuses
   const fetchStatuses = async () => {
-    setLoadingStatuses(true);
     try {
       const data = await getCapaStatuses();
       setStatuses(data || []);
     } catch (err) {
       console.error('Failed to load capa statuses', err);
-    } finally {
-      setLoadingStatuses(false);
     }
   };
 
   useEffect(() => {
-    fetchGeneralSettings();
-    fetchCategories();
-    fetchStatuses();
+    let active = true;
+
+    const loadGeneralSettings = async () => {
+      try {
+        const [tzRes, dfRes, tzOptsRes] = await Promise.all([
+          getTimeZone(),
+          getDateFormat(),
+          getTimeZoneOptions().catch(() => [] as TimeZoneOption[]),
+        ]);
+        if (!active) return;
+
+        const resolvedOptions =
+          Array.isArray(tzOptsRes) && tzOptsRes.length > 0 ? tzOptsRes : FALLBACK_TIMEZONE_OPTIONS;
+        if (Array.isArray(tzOptsRes) && tzOptsRes.length > 0) {
+          setTimeZoneOptions(tzOptsRes);
+        }
+        if (tzRes?.timeZone) {
+          setTimeZone(tzRes.timeZone);
+          setInitialTimeZone(tzRes.timeZone);
+          const matchedOpt = resolvedOptions.find((o) => o.code === tzRes.timeZone);
+          setSystemDateConfig({
+            utcOffsets: tzRes.utcOffsets ?? matchedOpt?.utcOffsets ?? 7,
+          });
+        }
+        if (dfRes?.dateFormat) {
+          const normalizedFormat =
+            dfRes.dateFormat === 'dd MMMM yyyy' ? 'dd MMM yyyy' : dfRes.dateFormat;
+          setDateFormat(normalizedFormat);
+          setInitialDateFormat(normalizedFormat);
+        }
+      } catch (err) {
+        if (active) {
+          console.error('Failed to load general settings', err);
+        }
+      }
+    };
+
+    void loadGeneralSettings();
+
+    void getFindingCategories()
+      .then((data) => {
+        if (active) setCategories(data || []);
+      })
+      .catch((err) => {
+        if (active) {
+          console.error('Failed to load finding categories', err);
+        }
+      });
+
+    void getCapaStatuses()
+      .then((data) => {
+        if (active) setStatuses(data || []);
+      })
+      .catch((err) => {
+        if (active) {
+          console.error('Failed to load capa statuses', err);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Save General Settings

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Pencil, Trash2, TriangleAlert, ClipboardCheck, CheckCircle2 } from 'lucide-react';
 import type { AuditPlan } from '../api/audit_plan_api';
 import { canManageAuditPlansFor, canRunChecklistFor } from '../../../shared/utils/role';
-import { useRole } from '../../../shared/context/role_context';
+import { useRole } from '../../../shared/context/use_role';
 import { formatDateParts, parseUtcDate } from '../../../shared/utils/date_utils';
 
 interface AuditCardProps {

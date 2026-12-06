@@ -70,6 +70,7 @@ export default function CreateCapaPage() {
                 {findings.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.clauseRef ? `${f.clauseRef} - ${f.title}` : f.title}
+                    {` [${f.id.slice(0, 8).toUpperCase()}]`}
                   </option>
                 ))}
               </select>

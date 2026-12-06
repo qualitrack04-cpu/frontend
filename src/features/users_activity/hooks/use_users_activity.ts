@@ -1,67 +1,53 @@
-import { useState, useEffect, useCallback } from 'react';
-import { 
-  getUsersActivity, 
-  getUserOverview, 
-  type UserActivityItem, 
-  type UserOverviewData 
+import { useCallback } from 'react';
+import { useAsyncResource } from '../../../shared/hooks/use_async_resource';
+import {
+  getUsersActivity,
+  getUserOverview,
+  type UserActivityItem,
+  type UserOverviewData,
 } from '../api/users_activity_api';
 
+function activityError(err: unknown): string {
+  return (err as { message?: string })?.message
+    || 'Failed to load user activity';
+}
+
+function overviewError(err: unknown): string {
+  return (err as { message?: string })?.message
+    || 'Failed to load user summary profile';
+}
+
 export function useUsersActivity() {
-  const [activities, setActivities] = useState<UserActivityItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchActivities = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getUsersActivity();
-      setActivities(data);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load user activity');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchActivities();
-  }, [fetchActivities]);
+  const resource = useAsyncResource<UserActivityItem[]>(
+    getUsersActivity,
+    [],
+    activityError,
+  );
 
   return {
-    activities,
-    loading,
-    error,
-    refetch: fetchActivities,
+    activities: resource.data,
+    loading: resource.loading,
+    error: resource.error,
+    refetch: resource.refetch,
   };
 }
 
 export function useUserOverview(userId?: string) {
-  const [overview, setOverview] = useState<UserOverviewData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const fetcher = useCallback(
+    () => getUserOverview(userId),
+    [userId],
+  );
 
-  const fetchOverview = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getUserOverview(userId);
-      setOverview(data);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load user summary profile');
-    } finally {
-      setLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
+  const resource = useAsyncResource<UserOverviewData | null>(
+    fetcher,
+    null,
+    overviewError,
+  );
 
   return {
-    overview,
-    loading,
-    error,
-    refetch: fetchOverview,
+    overview: resource.data,
+    loading: resource.loading,
+    error: resource.error,
+    refetch: resource.refetch,
   };
 }

@@ -96,9 +96,21 @@ export default function FindingFormPage({ mode }: Props) {
   );
   const loaded = finding.data;
 
-  useEffect(() => {
-    if (!loaded) return;
-    setTitle(loaded.title);
+  const [previousLoaded, setPreviousLoaded] =
+    useState<typeof loaded>(null);
+
+  const [previousCategories, setPreviousCategories] =
+    useState(activeCategories);
+
+  if (
+    previousLoaded !== loaded ||
+    previousCategories !== activeCategories
+  ) {
+    setPreviousLoaded(loaded);
+    setPreviousCategories(activeCategories);
+
+    if (loaded) {
+      setTitle(loaded.title);
     const catName = (loaded as any).categoryName || loaded.category || '';
     setCategory(catName);
 
@@ -113,8 +125,9 @@ export default function FindingFormPage({ mode }: Props) {
     }
     setDepartment(loaded.department ?? '');
     setDescription(loaded.description ?? '');
-    setClauseRef(loaded.clauseRef ?? '');
-  }, [loaded, activeCategories]);
+      setClauseRef(loaded.clauseRef ?? '');
+    }
+  }
 
   // Preview foto pending; URL dibersihkan saat daftar berubah / unmount
   const previews = useMemo(

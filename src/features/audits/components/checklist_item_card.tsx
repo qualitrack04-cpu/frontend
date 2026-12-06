@@ -1,3 +1,5 @@
+import UploadPhotoModal from '../../findings/components/upload_photo_modal';
+import { getFindingPhotos, uploadFindingPhoto } from '../../findings/api/findings_api';
 import { useState, useEffect } from 'react';
 import { X, Check, Pencil } from 'lucide-react';
 import type { ChecklistItemState } from '../hooks/use_audit_checklist';
@@ -9,7 +11,7 @@ import { fileUrl } from '../../../shared/utils/file_url';
 interface ChecklistItemCardProps {
   item: ChecklistItemState;
   onMark: (itemId: string, status: 'pass' | 'fail') => void;
-  onSubmitFinding: (itemId: string, description: string) => void;
+  onSubmitFinding: (itemId: string, description: string) => Promise<boolean>;
   onEvidenceUploaded: () => void;
 }
 
@@ -22,48 +24,108 @@ export default function ChecklistItemCard({
   const [findingText, setFindingText] = useState(item.findingText ?? '');
   const [isOpenInput, setIsOpenInput] = useState<boolean | null>(null);
   const [showEvidenceModal, setShowEvidenceModal] = useState(false);
-  const [evidences, setEvidences] = useState<AuditEvidence[]>([]);
-  const [evidenceError, setEvidenceError] = useState<string | null>(null);
-  const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [showFindingEvidenceModal, setShowFindingEvidenceModal] = useState(false);
+  const [savingFinding, setSavingFinding] = useState(false);
+
   const [evidenceRevision, setEvidenceRevision] = useState(0);
 
-  useEffect(() => {
-    setEvidences([]);
-    setEvidenceError(null);
-    setEvidenceLoading(false);
+  const responseId = item.status === 'pass'
+    ? item.responseId
+    : undefined;
 
-    if (!item.responseId || item.status !== 'pass') return;
+  const findingId = item.status === 'fail' && item.findingSubmitted
+    ? item.findingId
+    : undefined;
+
+  const evidenceKey = responseId
+    ? JSON.stringify(['response', responseId, evidenceRevision])
+    : findingId
+      ? JSON.stringify(['finding', findingId, evidenceRevision])
+      : null;
+
+  const [evidenceResult, setEvidenceResult] = useState<{
+    key: string;
+    files: AuditEvidence[];
+    error: string | null;
+  } | null>(null);
+
+  const [previousEvidenceKey, setPreviousEvidenceKey] =
+    useState(evidenceKey);
+
+  if (previousEvidenceKey !== evidenceKey) {
+    setPreviousEvidenceKey(evidenceKey);
+    setEvidenceResult(null);
+  }
+
+  const currentEvidence = evidenceKey !== null &&
+    evidenceResult?.key === evidenceKey
+    ? evidenceResult
+    : null;
+
+  const evidences = currentEvidence?.files ?? [];
+  const evidenceError = currentEvidence?.error ?? null;
+  const evidenceLoading = evidenceKey !== null &&
+    currentEvidence === null;
+
+  useEffect(() => {
+    if (!evidenceKey || (!responseId && !findingId)) return;
 
     const controller = new AbortController();
-    setEvidenceLoading(true);
 
-    getAuditResponseEvidence(item.responseId, controller.signal)
+    const request = responseId
+      ? getAuditResponseEvidence(responseId, controller.signal)
+      : getFindingPhotos(findingId!, controller.signal);
+
+    request
       .then((files) => {
-        if (!controller.signal.aborted) setEvidences(files);
+        if (!controller.signal.aborted) {
+          setEvidenceResult({
+            key: evidenceKey,
+            files: files.map((file) => ({
+              id: file.id,
+              fileName: file.fileName ?? 'Evidence',
+              url: file.url,
+            })),
+            error: null,
+          });
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setEvidenceError('Failed to load evidence');
+          setEvidenceResult({
+            key: evidenceKey,
+            files: [],
+            error: 'Failed to load evidence',
+          });
         }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setEvidenceLoading(false);
       });
 
     return () => controller.abort();
-  }, [item.responseId, item.status, evidenceRevision]);
+  }, [responseId, findingId, evidenceKey]);
 
-  useEffect(() => {
+  const [previousFindingText, setPreviousFindingText] =
+    useState(item.findingText);
+
+  if (previousFindingText !== item.findingText) {
+    setPreviousFindingText(item.findingText);
+
     if (item.findingText !== undefined) {
       setFindingText(item.findingText);
     }
-  }, [item.findingText]);
+  }
 
-  useEffect(() => {
+  const [previousStatus, setPreviousStatus] =
+    useState(item.status);
+
+  if (previousStatus !== item.status) {
+    setPreviousStatus(item.status);
+
     if (item.status !== 'fail') {
       setIsOpenInput(null);
     }
-  }, [item.status]);
+
+    setEvidenceResult(null);
+  }
 
   const showFindingInput =
     item.status === 'fail' &&
@@ -104,6 +166,16 @@ export default function ChecklistItemCard({
             <Pencil size={14} /> Add Evidence
           </button>
         )}
+        {item.status === 'fail' && item.findingId && item.findingSubmitted && (
+          <button
+            type="button"
+            className="bg-transparent text-[#0f2c52] border border-[#e2e8f0] p-[8px_16px] rounded-[6px] text-[13px] font-semibold cursor-pointer flex items-center gap-[6px] hover:bg-[#f8fafc]"
+            disabled={savingFinding}
+            onClick={() => setShowFindingEvidenceModal(true)}
+          >
+            <Pencil size={14} /> Add Finding Evidence
+          </button>
+        )}
         {item.status === 'fail' && !showFindingInput && (
           <button
             type="button"
@@ -130,7 +202,7 @@ export default function ChecklistItemCard({
         </button>
       </div>
 
-      {item.status === 'pass' && (
+      {evidenceKey !== null && (
         <div className="mt-4">
           {evidenceLoading && (
             <p className="text-sm text-slate-500">Loading evidence...</p>
@@ -194,21 +266,39 @@ export default function ChecklistItemCard({
             <button
               type="button"
               className="bg-[#0f2c52] text-white border-none p-[8px_18px] rounded-[6px] text-[13px] font-semibold cursor-pointer transition-colors duration-200 hover:bg-[#0c2444] disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!findingText.trim()}
-              onClick={() => {
-                if (findingText.trim()) {
-                  onSubmitFinding(item.id, findingText.trim());
-                  setIsOpenInput(false);
+              disabled={!findingText.trim() || savingFinding}
+              onClick={async () => {
+                if (!findingText.trim() || savingFinding) return;
+
+                setSavingFinding(true);
+                try {
+                  const saved = await onSubmitFinding(item.id, findingText.trim());
+                  if (saved) setIsOpenInput(false);
+                } finally {
+                  setSavingFinding(false);
                 }
               }}
             >
-              Save Finding
+              {savingFinding ? 'Saving...' : 'Save Finding'}
             </button>
           </div>
         </div>
       )}
 
-      {showEvidenceModal && item.responseId && (
+      {showFindingEvidenceModal && item.status === 'fail' && item.findingId && (
+        <UploadPhotoModal
+          open={showFindingEvidenceModal}
+          onClose={() => setShowFindingEvidenceModal(false)}
+          onUpload={async (file) => {
+            await uploadFindingPhoto(item.findingId!, file);
+            setEvidenceRevision((v) => v + 1);
+            setShowFindingEvidenceModal(false);
+            onEvidenceUploaded();
+          }}
+        />
+      )}
+
+      {showEvidenceModal && item.status === 'pass' && item.responseId && (
         <EvidenceUploadModal
           responseId={item.responseId}
           onClose={() => setShowEvidenceModal(false)}

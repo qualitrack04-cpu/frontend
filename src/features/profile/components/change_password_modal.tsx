@@ -12,7 +12,13 @@ interface ChangePasswordModalProps {
   email?: string;
 }
 
-export default function ChangePasswordModal({
+export default function ChangePasswordModal(props: ChangePasswordModalProps) {
+  return props.isOpen ? (
+    <ChangePasswordDialog key={props.email ?? ''} {...props} />
+  ) : null;
+}
+
+function ChangePasswordDialog({
   isOpen,
   onClose,
   email: initialEmail,
@@ -21,7 +27,16 @@ export default function ChangePasswordModal({
   const [step, setStep] = useState<1 | 2 | 3 | 'success'>(1);
 
   // Email resolution & masking
-  const [resolvedEmail, setResolvedEmail] = useState<string>('');
+  const [resolvedEmail] = useState<string>(() => {
+    if (initialEmail) return initialEmail;
+
+    try {
+      const userStr = localStorage.getItem('user');
+      return userStr ? JSON.parse(userStr).email || '' : '';
+    } catch {
+      return '';
+    }
+  });
 
   // Step 2: 4-digit OTP state
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '']);
@@ -39,36 +54,6 @@ export default function ChangePasswordModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Reset state on modal open
-  useEffect(() => {
-    if (isOpen) {
-      setStep(1);
-      setError(null);
-      setLoading(false);
-      setOtpDigits(['', '', '', '']);
-      setResetToken('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setShowNewPassword(false);
-      setShowConfirmPassword(false);
-      setResendSeconds(60);
-
-      // Determine active email
-      let em = initialEmail || '';
-      if (!em) {
-        try {
-          const userStr = localStorage.getItem('user');
-          if (userStr) {
-            const parsed = JSON.parse(userStr);
-            em = parsed.email || '';
-          }
-        } catch {
-          // Ignore json parse error
-        }
-      }
-      setResolvedEmail(em);
-    }
-  }, [isOpen, initialEmail]);
 
   // Countdown timer for OTP resend in Step 2
   useEffect(() => {

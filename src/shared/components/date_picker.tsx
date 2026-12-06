@@ -56,9 +56,12 @@ export default function DatePicker({ value, onChange, min, max, placeholder = 'd
   const [viewMonth, setViewMonth] = useState(() => new Date().getMonth());
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const [previousValue, setPreviousValue] = useState(value);
+
+  if (value !== previousValue) {
+    setPreviousValue(value);
     setText(isoToDisplay(value));
-  }, [value]);
+  }
 
   useEffect(() => {
     if (!open) return;
