@@ -2,20 +2,14 @@ import { InFlightRequests } from './in_flight_requests';
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const primaryUrl = import.meta.env.VITE_API_BASE_URL_PRIORITAS;
-const secondaryUrl = import.meta.env.VITE_API_BASE_URL_SECOND;
-const defaultUrl = import.meta.env.VITE_API_BASE_URL || '/api';
-
-const activeBaseURL = primaryUrl || secondaryUrl || defaultUrl;
+import { API_BASE_URL } from './api_config';
 
 const axios_instance = axios.create({
-  baseURL: activeBaseURL,
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
-
-let hasSwitchedToSecondary = false;
 
 const referenceRequests = new InFlightRequests<unknown>();
 
@@ -50,7 +44,6 @@ export function getReferenceData<T>(
 
 
 type RetryConfig = InternalAxiosRequestConfig & {
-  _retriedSecondary?: boolean;
   _sessionToken?: string | null;
   _cacheBusted?: boolean;
 };
@@ -305,31 +298,9 @@ axios_instance.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const method = config?.method?.toLowerCase();
-    const isReadRequest = method === 'get' || method === 'head';
-
     const sameSession =
       config !== undefined &&
       config._sessionToken === localStorage.getItem('token');
-
-    // If request to primary API completely failed due to network error and secondary API exists, auto retry with secondary
-    if (
-      !hasSwitchedToSecondary &&
-      secondaryUrl &&
-      config &&
-      isReadRequest &&
-      sameSession &&
-      !config._retriedSecondary &&
-      config.baseURL !== secondaryUrl &&
-      !error.response &&
-      error.code === 'ERR_NETWORK'
-    ) {
-      config._retriedSecondary = true;
-      hasSwitchedToSecondary = true;
-      axios_instance.defaults.baseURL = secondaryUrl;
-      config.baseURL = secondaryUrl;
-      return axios_instance.request(config);
-    }
 
     const status = error.response?.status;
     const url = error.config?.url ?? '';
