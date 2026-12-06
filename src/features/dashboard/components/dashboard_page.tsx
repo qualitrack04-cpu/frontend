@@ -5,7 +5,7 @@ import AuditReport from './audit_report';
 import QualityTrend from './quality_trend';
 import AdminDashboard from './admin_dashboard';
 import { ROLES } from '../../../shared/utils/role';
-import { useRole } from '../../../shared/context/role_context';
+import { useRole } from '../../../shared/context/use_role';
 
 export default function DashboardPage() {
   const fullName = localStorage.getItem('fullName') || 'there';

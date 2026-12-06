@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useChecklistTemplates } from '../hooks/use_checklist_templates';
 import { 
@@ -26,43 +26,27 @@ export default function ChecklistTemplatesPage() {
   const actionParam = searchParams.get('action');
   const editIdParam = searchParams.get('id');
 
-  const [viewMode, setViewMode] = useState<'list' | 'create' | 'edit'>('list');
-  const [editingTemplate, setEditingTemplate] = useState<ChecklistTemplateItem | null>(null);
+  const editingTemplate = actionParam === 'edit' && editIdParam
+    ? templates.find((t) => t.id === editIdParam) ?? null
+    : null;
+
+  const viewMode = actionParam === 'create'
+    ? 'create'
+    : editingTemplate ? 'edit' : 'list';
   const [deletingTemplate, setDeletingTemplate] = useState<ChecklistTemplateItem | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStandard, setSelectedStandard] = useState('');
 
-  // Sync with URL query parameter
-  useEffect(() => {
-    if (actionParam === 'create') {
-      setViewMode('create');
-    } else if (actionParam === 'edit' && editIdParam) {
-      const match = templates.find((t) => t.id === editIdParam);
-      if (match) {
-        setEditingTemplate(match);
-        setViewMode('edit');
-      }
-    } else if (!actionParam) {
-      setViewMode('list');
-      setEditingTemplate(null);
-    }
-  }, [actionParam, editIdParam, templates]);
-
   const handleOpenCreate = () => {
-    setViewMode('create');
     setSearchParams({ action: 'create' });
   };
 
   const handleOpenEdit = (tmpl: ChecklistTemplateItem) => {
-    setEditingTemplate(tmpl);
-    setViewMode('edit');
     setSearchParams({ action: 'edit', id: tmpl.id });
   };
 
   const handleBackToList = () => {
-    setViewMode('list');
-    setEditingTemplate(null);
     setSearchParams({});
   };
 
@@ -121,7 +105,7 @@ export default function ChecklistTemplatesPage() {
   }, [isoStandards]);
 
   // Helper to resolve ISO code for display (e.g. ISO 9001:2015 instead of raw name)
-  const getIsoDisplayCode = (isoNameOrCode?: string | null, isoStandardId?: string | null) => {
+  const getIsoDisplayCode = useCallback((isoNameOrCode?: string | null, isoStandardId?: string | null) => {
     if (isoStandardId && Array.isArray(isoStandards)) {
       const matchById = isoStandards.find((i) => i.id === isoStandardId);
       if (matchById?.code) return matchById.code;
@@ -153,10 +137,10 @@ export default function ChecklistTemplatesPage() {
     if (cleanLower.includes('22000')) return 'ISO 22000:2018';
     if (cleanLower.includes('50001')) return 'ISO 50001:2018';
     return clean;
-  };
+  }, [isoStandards, standardOptions]);
 
   // Helper to determine if a checklist template is using an inactive ISO standard
-  const isTemplateIsoInactive = (t: ChecklistTemplateItem) => {
+  const isTemplateIsoInactive = useCallback((t: ChecklistTemplateItem) => {
     if (!Array.isArray(isoStandards) || isoStandards.length === 0) return false;
 
     // 1. Direct match by isoStandardId
@@ -219,10 +203,10 @@ export default function ChecklistTemplatesPage() {
     }
 
     return false;
-  };
+  }, [isoStandards, getIsoDisplayCode]);
 
   // Helper to determine if a checklist template is using an inactive or deleted Department
-  const isTemplateDeptInactive = (t: ChecklistTemplateItem) => {
+  const isTemplateDeptInactive = useCallback((t: ChecklistTemplateItem) => {
     if (!Array.isArray(departments) || departments.length === 0) return false;
 
     // 1. Direct match by departmentId
@@ -247,7 +231,7 @@ export default function ChecklistTemplatesPage() {
     }
 
     return true; // No department found or associated
-  };
+  }, [departments]);
 
   // Dot color matching the reference image for each ISO Standard
   const getIsoDotColor = (nameOrCode?: string | null) => {
@@ -347,7 +331,15 @@ export default function ChecklistTemplatesPage() {
     }
 
     return list;
-  }, [templates, searchTerm, selectedStandard, standardOptions, isoStandards, departments]);
+  }, [
+    templates,
+    searchTerm,
+    selectedStandard,
+    standardOptions,
+    getIsoDisplayCode,
+    isTemplateIsoInactive,
+    isTemplateDeptInactive,
+  ]);
 
   // Paginated slice
   const totalResults = filteredTemplates.length;
@@ -384,6 +376,7 @@ export default function ChecklistTemplatesPage() {
   if (viewMode === 'edit' && editingTemplate) {
     return (
       <EditChecklistPage
+        key={editingTemplate.id}
         template={editingTemplate}
         departments={departments}
         isoStandards={isoStandards}

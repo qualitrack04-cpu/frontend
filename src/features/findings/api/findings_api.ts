@@ -223,8 +223,14 @@ export async function updateFindingStatus(id: string, status: FindingStatus) {
 }
 
 // GET /api/uploads/finding/{findingId}
-export async function getFindingPhotos(findingId: string): Promise<FindingPhoto[]> {
-  const res = await axios_instance.get<FindingPhoto[]>(`/uploads/finding/${findingId}`);
+export async function getFindingPhotos(
+  findingId: string,
+  signal?: AbortSignal,
+): Promise<FindingPhoto[]> {
+  const res = await axios_instance.get<FindingPhoto[]>(
+    `/uploads/finding/${findingId}`,
+    { signal },
+  );
   return res.data;
 }
 

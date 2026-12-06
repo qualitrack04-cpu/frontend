@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useRole } from '../context/role_context';
+import { useRole } from '../context/use_role';
 import { normalizeRole } from '../utils/role';
 
 // Hanya role di `allow` yang boleh membuka route ini, selain itu dialihkan ke `redirectTo`

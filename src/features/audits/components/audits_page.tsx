@@ -4,7 +4,7 @@ import TablePagination from '../../../shared/components/table_pagination';
 import AuditCalendar from './audit_calendar';
 import { useAuditPlans } from '../hooks/use_audit_plans';
 import { canManageAuditPlansFor } from '../../../shared/utils/role';
-import { useRole } from '../../../shared/context/role_context';
+import { useRole } from '../../../shared/context/use_role';
 import { formatDisplayDate } from '../../../shared/utils/date_utils';
 
 export default function AuditsPage() {

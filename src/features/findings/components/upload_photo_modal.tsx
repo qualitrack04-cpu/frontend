@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { CloudUpload, ImagePlus, Trash2 } from 'lucide-react';
 
@@ -11,22 +11,17 @@ interface Props {
   onUpload: (file: File) => Promise<void>;
 }
 
-export default function UploadPhotoModal({ open, onClose, onUpload }: Props) {
+export default function UploadPhotoModal(props: Props) {
+  return props.open ? <UploadPhotoDialog {...props} /> : null;
+}
+
+function UploadPhotoDialog({ open, onClose, onUpload }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
-  // Reset setiap kali modal dibuka
-  useEffect(() => {
-    if (open) {
-      setFile(null);
-      setError(null);
-      setUploading(false);
-    }
-  }, [open]);
-
-  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   useEffect(
     () => () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -57,8 +52,10 @@ export default function UploadPhotoModal({ open, onClose, onUpload }: Props) {
       setError(`Image size must not exceed ${MAX_SIZE_MB} MB.`);
       return;
     }
+    const nextPreview = URL.createObjectURL(picked);
     setError(null);
     setFile(picked);
+    setPreviewUrl(nextPreview);
   };
 
   const handleUpload = async () => {
@@ -97,7 +94,10 @@ export default function UploadPhotoModal({ open, onClose, onUpload }: Props) {
               type="button"
               className="absolute top-[12px] right-[12px] w-[36px] h-[36px] bg-[rgba(0,0,0,0.6)] text-white border-none rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[#dc2626]"
               aria-label="Delete photo"
-              onClick={() => setFile(null)}
+              onClick={() => {
+                setFile(null);
+                setPreviewUrl(null);
+              }}
               disabled={uploading}
             >
               <Trash2 size={16} />

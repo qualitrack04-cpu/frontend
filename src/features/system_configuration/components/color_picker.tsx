@@ -7,7 +7,7 @@ interface ColorPickerProps {
   onTogglePalette?: () => void;
 }
 
-export const PRESET_COLORS = [
+const PRESET_COLORS = [
   '#2563EB', // Blue
   '#10B981', // Green
   '#F59E0B', // Amber
@@ -74,14 +74,17 @@ export default function ColorPicker({
   const isDraggingPalette = useRef(false);
   const isDraggingHue = useRef(false);
 
-  // Sync external color changes
-  useEffect(() => {
+  const [previousColor, setPreviousColor] = useState(color);
+
+  if (color !== previousColor) {
+    setPreviousColor(color);
     const formatted = color.replace('#', '').toUpperCase();
+
     if (formatted !== inputHex) {
       setInputHex(formatted);
       setHsv(hexToHsv(color));
     }
-  }, [color]);
+  }
 
   // Handle Palette 2D dragging (Saturation & Value)
   const updateSaturationValue = useCallback(

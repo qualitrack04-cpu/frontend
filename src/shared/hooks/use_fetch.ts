@@ -1,45 +1,83 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 
-export function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
+const EMPTY_DEPS: readonly unknown[] = [];
+
+function sameDeps(
+  previous: readonly unknown[],
+  next: readonly unknown[],
+): boolean {
+  return previous.length === next.length &&
+    previous.every((value, index) => Object.is(value, next[index]));
+}
+
+export function useFetch<T>(
+  fetcher: () => Promise<T>,
+  deps: unknown[] = [],
+) {
   return useAbortableFetch(() => fetcher(), deps);
 }
 
 export function useAbortableFetch<T>(
   fetcher: (signal: AbortSignal) => Promise<T>,
-  deps: unknown[] = []
+  deps: readonly unknown[] = EMPTY_DEPS,
 ) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [request, setRequest] = useState(() => ({
+    deps: [...deps],
+  }));
+
+  const [result, setResult] = useState<{
+    request: typeof request;
+    data: T | null;
+    error: string | null;
+  } | null>(null);
+
+  if (!sameDeps(request.deps, deps)) {
+    setRequest({ deps: [...deps] });
+  }
+
+  const execute = useEffectEvent(
+    (signal: AbortSignal) => fetcher(signal),
+  );
 
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
 
     Promise.resolve()
       .then(() => {
         controller.signal.throwIfAborted();
-        return fetcher(controller.signal);
+        return execute(controller.signal);
       })
-      .then((result) => active && setData(result))
+      .then((data) => {
+        if (!active) return;
+        setResult({ request, data, error: null });
+      })
       .catch((err: any) => {
         if (!active) return;
-        setError(
+
+        const error =
           err.response?.status === 404
             ? 'Data is not available yet.'
-            : err.response?.data?.message ?? 'Failed to load data.'
-        );
-      })
-      .finally(() => active && setLoading(false));
+            : err.response?.data?.message ?? 'Failed to load data.';
+
+        setResult((previous) => ({
+          request,
+          data: previous?.data ?? null,
+          error,
+        }));
+      });
 
     return () => {
       active = false;
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [request]);
 
-  return { data, loading, error };
+  const loading = result?.request !== request;
+
+  return {
+    data: result?.data ?? null,
+    loading,
+    error: loading ? null : result?.error ?? null,
+  };
 }

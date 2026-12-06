@@ -6,7 +6,7 @@ import { useEditProfile } from '../hooks/use_edit_profile';
 import { fileUrl } from '../../../shared/utils/file_url';
 import { getPasswordChecks, countPasswordChecks, isPasswordStrong } from '../../../shared/utils/password_policy';
 import { ROLES } from '../../../shared/utils/role';
-import { useRole } from '../../../shared/context/role_context';
+import { useRole } from '../../../shared/context/use_role';
 import { MascotAvatar } from './profile_page';
 import ChangePhotoModal from './change_photo_modal';
 
@@ -56,13 +56,18 @@ export default function EditProfilePage() {
     };
   }, [pendingPhotoPreview]);
 
-  useEffect(() => {
+  const [previousProfile, setPreviousProfile] =
+    useState<typeof profile>(null);
+
+  if (profile !== previousProfile) {
+    setPreviousProfile(profile);
+
     if (profile) {
       setFullName(profile.fullName || '');
       setEmail(profile.email || '');
       setImgError(false);
     }
-  }, [profile]);
+  }
 
   if (profileLoading || !profile) {
     return (
