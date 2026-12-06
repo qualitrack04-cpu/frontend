@@ -4,7 +4,6 @@ import axios from 'axios';
 import { createServer } from 'vite';
 
 const PRIMARY = 'https://primary.invalid/api';
-const SECONDARY = 'https://secondary.invalid/api';
 
 async function fixture(run) {
   const values = new Map([
@@ -48,12 +47,8 @@ async function fixture(run) {
         watch: null,
       },
       define: {
-        'import.meta.env.VITE_API_BASE_URL_PRIORITAS':
-          JSON.stringify(PRIMARY),
-        'import.meta.env.VITE_API_BASE_URL_SECOND':
-          JSON.stringify(SECONDARY),
         'import.meta.env.VITE_API_BASE_URL':
-          JSON.stringify('/api'),
+          JSON.stringify(PRIMARY),
       },
     });
 
@@ -119,28 +114,26 @@ function unauthorized(config) {
   );
 }
 
-test('GET failover preserves one timestamp', async () => {
+test('GET and HEAD failures never switch API', async () => {
   await fixture(async ({ api }) => {
     const calls = [];
 
     api.defaults.adapter = async config => {
-      calls.push({
-        baseURL: config.baseURL,
-        url: config.url,
-      });
-
-      if (calls.length === 1) throw networkError(config);
-
-      return success(config);
+      calls.push(config);
+      throw networkError(config);
     };
 
-    await api.get('/departments');
+    await assert.rejects(api.get('/departments'), /Network Error/);
+    await assert.rejects(api.head('/departments'), /Network Error/);
 
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].baseURL, PRIMARY);
-    assert.equal(calls[1].baseURL, SECONDARY);
-    assert.equal(calls[0].url, calls[1].url);
-    assert.equal((calls[1].url.match(/_t=/g) || []).length, 1);
+    assert.equal(api.defaults.baseURL, PRIMARY);
+
+    for (const call of calls) {
+      assert.equal(call.baseURL, PRIMARY);
+    }
+
+    assert.equal((calls[0].url.match(/_t=/g) || []).length, 1);
   });
 });
 
@@ -165,7 +158,7 @@ test('mutations are not replayed', async () => {
   });
 });
 
-test('cancellation does not trigger failover', async () => {
+test('cancellation does not replay requests', async () => {
   await fixture(async ({ api }) => {
     let calls = 0;
 
