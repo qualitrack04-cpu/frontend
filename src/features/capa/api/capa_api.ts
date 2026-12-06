@@ -1,4 +1,5 @@
 import axios_instance from '../../../shared/api/axios_instance';
+import { translateActivityDescription } from '../../../shared/utils/backend_text';
 import {
   buildPaginationParams,
   getAllPages,
@@ -63,7 +64,12 @@ export function normalizeCapa(c: any): Capa {
     findingCategory: c.findingCategory || '',
     rootCause: c.rootCause || '',
     correctiveAction: c.correctiveAction || '',
-    actions: Array.isArray(c.actions) ? c.actions : [],
+    actions: Array.isArray(c.actions)
+      ? c.actions.map((action: CapaAction) => ({
+          ...action,
+          description: translateActivityDescription(action.description),
+        }))
+      : [],
   };
 }
 
@@ -105,10 +111,10 @@ export interface CloseOutPayload {
 }
 
 export interface CapaListParams {
-  operational?: boolean;
   statusName?: CapaStatus;
   /** @deprecated Use statusName instead. Mapped to statusName on request. */
   status?: CapaStatus;
+  operational?: boolean;
   pageNumber?: number;
   pageSize?: number;
 }
@@ -120,12 +126,12 @@ export const capaStatusLabel: Record<CapaStatus, string> = {
   Closed: 'Done',
 };
 
-function buildCapaQueryParams(params: CapaListParams = {}): Record<string, string | number> {
-  const query: Record<string, string | number> = {};
+function buildCapaQueryParams(params: CapaListParams = {}): Record<string, string | number | boolean> {
+  const query: Record<string, string | number | boolean> = {};
   const statusName = params.statusName ?? params.status;
   if (statusName) query.statusName = statusName;
+  if (params.operational) query.operational = true;
   Object.assign(query, buildPaginationParams(params));
-  if (params.operational) query.operational = 'true';
   return query;
 }
 

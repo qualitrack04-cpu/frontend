@@ -1,4 +1,8 @@
 import api from '../../../shared/api/axios_instance';
+import {
+  extractActivityActorName,
+  translateActivityDescription,
+} from '../../../shared/utils/backend_text';
 
 export interface UserActivityItem {
   id: string;
@@ -47,12 +51,8 @@ export async function getUsersActivity(): Promise<UserActivityItem[]> {
 
     if (Array.isArray(backendActivities) && backendActivities.length > 0) {
       return backendActivities.map((b: any, index: number) => {
-        let extractedName = b.userName;
-        if (!extractedName && typeof b.description === 'string') {
-          const match = b.description.match(/oleh\s+(.+)$/i);
-          if (match && match[1]) extractedName = match[1].trim();
-        }
-        const finalName = extractedName || 'System User';
+        const finalName =
+          b.userName || extractActivityActorName(b.description) || 'System User';
 
         return {
           id: b.relatedId || `ua-${index}`,
@@ -62,7 +62,7 @@ export async function getUsersActivity(): Promise<UserActivityItem[]> {
           role: b.role || (b.activityType === 'CapaVerified' ? 'Quality Manager' : b.activityType === 'FindingReported' ? 'Auditor Internal' : 'Auditee'),
           status: b.status || 'Active',
           activityName: b.activityType || 'Activity',
-          description: b.description || 'Recent activity logged',
+          description: translateActivityDescription(b.description) || 'Recent activity logged',
           timestamp: b.timestamp || new Date().toISOString(),
         };
       });
@@ -84,12 +84,10 @@ export async function getUserOverview(userId?: string): Promise<UserOverviewData
       ? backendActivities.find((b: any) => (b.userId && b.userId === userId) || (b.relatedId && b.relatedId === userId))
       : null;
 
-    let extractedName = matchedActivity?.userName;
-    if (!extractedName && typeof matchedActivity?.description === 'string') {
-      const match = matchedActivity.description.match(/oleh\s+(.+)$/i);
-      if (match && match[1]) extractedName = match[1].trim();
-    }
-    const finalName = extractedName || '';
+    const finalName =
+      matchedActivity?.userName ||
+      extractActivityActorName(matchedActivity?.description) ||
+      '';
 
     // 2. Filter semua aktivitas milik user ini (cocokkan nama atau userId)
     const userActivities = Array.isArray(backendActivities)
@@ -98,16 +96,16 @@ export async function getUserOverview(userId?: string): Promise<UserOverviewData
             if (!userId) return true;
             if (b.userId && b.userId === userId) return true;
             if (b.relatedId && b.relatedId === userId) return true;
-            if (finalName && typeof b.description === 'string') {
-              const match = b.description.match(/oleh\s+(.+)$/i);
-              return match && match[1] && match[1].trim().toLowerCase() === finalName.toLowerCase();
+            if (finalName) {
+              const actor = b.userName || extractActivityActorName(b.description);
+              return Boolean(actor && actor.toLowerCase() === finalName.toLowerCase());
             }
             return false;
           })
           .map((b: any, index: number) => ({
             id: `uoa-${index}`,
             activityName: b.activityType || 'Activity',
-            description: b.description || 'Recent activity logged',
+            description: translateActivityDescription(b.description) || 'Recent activity logged',
             timestamp: b.timestamp || new Date().toISOString(),
           }))
       : [];

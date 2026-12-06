@@ -97,7 +97,7 @@ export function useCreateCapa() {
       hasError = true;
     }
     if (!deadline) {
-      setSubmitError('Isi Target Date terlebih dahulu.');
+      setSubmitError('Please select a Target Date first.');
       hasError = true;
     }
     if (hasError) return;

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import type { AdminActivity } from '../api/admin_api';
 import { formatUpdatedDate as formatRelativeTime, parseUtcDate } from '../../../shared/utils/date_utils';
+import { extractActivityActorName } from '../../../shared/utils/backend_text';
 
 interface AdminUsersActivityProps {
   activities: AdminActivity[];
@@ -24,9 +25,7 @@ function formatRole(activityType: string) {
 
 function extractUserName(item: AdminActivity): string {
   if (item.userName) return item.userName;
-  const match = (item.description || '').match(/oleh\s+(.+)$/i);
-  if (match && match[1]) return match[1].trim();
-  return 'System User';
+  return extractActivityActorName(item.description) || 'System User';
 }
 
 function getInitials(name: string) {

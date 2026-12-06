@@ -1,4 +1,5 @@
 import axiosInstance from '../../../shared/api/axios_instance';
+import { translateActivityDescription } from '../../../shared/utils/backend_text';
 
 export interface ProfileKpi {
   totalCapaAssigned: number;
@@ -80,8 +81,13 @@ export async function getProfileKpi(): Promise<ProfileKpi> {
 }
 
 export async function getRecentActivity(limit = 10): Promise<RecentActivityItem[]> {
-  const response = await axiosInstance.get('/profile/recent-activity', {
+  const response = await axiosInstance.get<RecentActivityItem[]>('/profile/recent-activity', {
     params: { limit },
   });
-  return response.data;
+  return Array.isArray(response.data)
+    ? response.data.map((item) => ({
+        ...item,
+        description: translateActivityDescription(item.description),
+      }))
+    : [];
 }

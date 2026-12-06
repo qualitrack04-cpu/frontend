@@ -98,14 +98,26 @@ export function useAuditChecklist(planId: string, scheduleId: string) {
           const checklists = await getChecklists();
           if (cancelled) return;
           
-          const matched =
-            checklists.find(
-              (c) => c.title === scheduleData.clauseRef && c.departmentName === scheduleData.department
-            ) ?? checklists.find((c) => c.title === scheduleData.clauseRef);
+          const exactMatches = checklists.filter(
+            (c) => c.title === scheduleData.clauseRef && c.departmentName === scheduleData.department
+          );
+          const titleMatches =
+            exactMatches.length > 0
+              ? exactMatches
+              : checklists.filter((c) => c.title === scheduleData.clauseRef);
+          const withItems = titleMatches.filter((c) => c.itemCount > 0);
+          const matched = withItems[0] ?? titleMatches[0];
 
           if (!matched) {
             const sameDept = checklists.filter((c) => c.departmentName === scheduleData.department);
-            setChecklistOptions(sameDept.length > 0 ? sameDept : checklists);
+            const preferredDept = sameDept.filter((c) => c.itemCount > 0);
+            setChecklistOptions(
+              preferredDept.length > 0
+                ? preferredDept
+                : sameDept.length > 0
+                  ? sameDept
+                  : checklists
+            );
             setNeedsChecklistSelection(true);
             return;
           }

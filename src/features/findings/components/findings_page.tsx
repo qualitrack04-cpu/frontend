@@ -21,7 +21,6 @@ function resolveCategoryColor(cat: Pick<FindingCategoryItem, 'id' | 'name' | 'he
 
 export default function FindingsPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data } = useFetch(async () => {

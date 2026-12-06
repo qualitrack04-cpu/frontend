@@ -1,4 +1,5 @@
 import api from '../../../shared/api/axios_instance';
+import { translateActivityDescription } from '../../../shared/utils/backend_text';
 
 export interface RecentChangeItem {
   id: string;
@@ -47,7 +48,9 @@ export async function getRecentChanges(): Promise<RecentChangeItem[]> {
         action: b.action || 'UPDATE',
         entityType: formatEntityType(b.entityType),
         entityName: b.entityName || '',
-        description: b.description || `${b.action} on ${b.entityType}`,
+        description: b.description
+          ? translateActivityDescription(b.description)
+          : `${b.action} on ${b.entityType}`,
         timestamp: b.timestamp || new Date().toISOString(),
       }));
     }

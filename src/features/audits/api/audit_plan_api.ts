@@ -49,33 +49,40 @@ export interface AuditPlanListParams extends PaginationQuery {
 }
 
 export async function getAuditPlansPage(
-  pagination: AuditPlanListParams = {},
+  params: AuditPlanListParams = {},
 ): Promise<PagedResponse<AuditPlan>> {
-  const pageNumber = pagination.pageNumber ?? 1;
-  const pageSize = pagination.pageSize ?? 10;
+  const pageNumber = params.pageNumber ?? 1;
+  const pageSize = params.pageSize ?? 10;
   const response = await axios_instance.get<ListEnvelope<AuditPlan>>('/audit-plans', {
     params: {
       pageNumber,
       pageSize,
-      ...(pagination.operational
+      ...(params.operational
         ? {
             operational: true,
-            filter: pagination.filter ?? 'all',
+            filter: params.filter ?? 'all',
           }
-        : {}),
+        : params.filter
+          ? { filter: params.filter }
+          : {}),
     },
   });
   return parsePagedResponse<AuditPlan>(response, pageNumber, pageSize);
 }
 
-export async function getAuditPlans(pagination?: PaginationQuery): Promise<AuditPlan[]> {
-  if (pagination?.pageNumber !== undefined || pagination?.pageSize !== undefined) {
-    const paged = await getAuditPlansPage(pagination);
+export async function getAuditPlans(params: AuditPlanListParams = {}): Promise<AuditPlan[]> {
+  if (params.pageNumber !== undefined || params.pageSize !== undefined) {
+    const paged = await getAuditPlansPage(params);
     return paged.items;
   }
 
   const { items } = await getAllPages((pageNumber, pageSize) =>
-    getAuditPlansPage({ pageNumber, pageSize }),
+    getAuditPlansPage({
+      operational: params.operational,
+      filter: params.filter,
+      pageNumber,
+      pageSize,
+    }),
   );
   return items;
 }

@@ -28,6 +28,9 @@ export interface Finding {
   status: FindingStatus;
   sessionId?: string | null;
   checklistItemId?: string | null;
+  capaStatus?: string | null;
+  capaClosedAt?: string | null;
+  isCapaClosed?: boolean | null;
   createdAt?: string;
   foundAt?: string;
 }
@@ -68,13 +71,13 @@ export interface UpdateFindingPayload {
 }
 
 export interface FindingListParams {
-  operational?: boolean;
   status?: FindingStatus;
   categoryName?: FindingCategory;
   /** @deprecated Use categoryName instead. Mapped to categoryName on request. */
   category?: FindingCategory;
   from?: string;
   to?: string;
+  operational?: boolean;
   pageNumber?: number;
   pageSize?: number;
 }
@@ -125,15 +128,15 @@ function normalizeFindingItem(f: any): Finding {
   };
 }
 
-function buildFindingQueryParams(params: FindingListParams = {}): Record<string, string | number> {
-  const query: Record<string, string | number> = {};
+function buildFindingQueryParams(params: FindingListParams = {}): Record<string, string | number | boolean> {
+  const query: Record<string, string | number | boolean> = {};
   const categoryName = params.categoryName ?? params.category;
   if (params.status) query.status = params.status;
   if (categoryName) query.categoryName = categoryName;
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
+  if (params.operational) query.operational = true;
   Object.assign(query, buildPaginationParams(params));
-  if (params.operational) query.operational = 'true';
   return query;
 }
 

@@ -42,18 +42,25 @@ export default function AuditSummaryModal({ sessionId, onSaved, onClose }: Audit
       <div className="bg-white w-full max-w-[600px] max-h-[90vh] overflow-y-auto rounded-t-[20px] sm:rounded-[16px] p-5 sm:p-8 flex flex-col animate-[slideup_0.2s_ease-out]">
         <div className="flex justify-between items-center">
           <p className="text-[14px] font-bold text-[#0f2c52] uppercase tracking-[0.5px] m-0">Audit Summary</p>
-          <button type="button" className="bg-transparent border-none text-[#94a3b8] cursor-pointer p-[4px] flex items-center justify-center transition-colors duration-200 hover:text-[#0f2c52]" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="bg-transparent border-none text-[#94a3b8] cursor-pointer p-[4px] flex items-center justify-center transition-colors duration-200 hover:text-[#0f2c52] disabled:opacity-40 disabled:cursor-not-allowed"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close"
+          >
             <X size={18} />
           </button>
         </div>
         <hr className="border-t border-[#e2e8f0] my-[16px] mb-[24px]" />
 
         <textarea
-          className="w-full p-[16px] border border-[#e2e8f0] rounded-[8px] font-inherit text-[14px] text-[#1e293b] resize-y bg-[#f8fafc] outline-none transition-all duration-200 focus:bg-white focus:border-[#0f2c52] focus:ring-[3px] focus:ring-[rgba(15,44,82,0.1)] box-border"
+          className="w-full p-[16px] border border-[#e2e8f0] rounded-[8px] font-inherit text-[14px] text-[#1e293b] resize-y bg-[#f8fafc] outline-none transition-all duration-200 focus:bg-white focus:border-[#0f2c52] focus:ring-[3px] focus:ring-[rgba(15,44,82,0.1)] box-border disabled:opacity-70"
           rows={6}
           maxLength={MAX_CHARS}
           placeholder="Enter detailed audit summary and observations here..."
           value={summary}
+          disabled={saving}
           onChange={(e) => setSummary(e.target.value)}
         />
         <p className="text-[12px] text-[#94a3b8] text-right m-[8px_0_24px_0]">{summary.length}/{MAX_CHARS} characters</p>
