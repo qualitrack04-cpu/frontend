@@ -33,7 +33,10 @@ export default function UserOverviewPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 7;
 
-  const activities = overview?.recentActivities || [];
+  const activities = useMemo(
+    () => overview?.recentActivities || [],
+    [overview?.recentActivities],
+  );
   const totalResults = activities.length;
 
   const paginatedActivities = useMemo(() => {
