@@ -91,23 +91,36 @@ export default function ChangePhotoModal({
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const cameraRequestRef = useRef(0);
   const [cameraActive, setCameraActive] = useState(false);
 
   // Stop camera when closing or switching tab
   const stopCamera = () => {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach((track) => track.stop());
-      setCameraStream(null);
+    cameraRequestRef.current += 1;
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
     setCameraActive(false);
   };
 
   useEffect(() => {
     return () => {
-      stopCamera();
+      cameraRequestRef.current += 1;
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   // Handle switching tabs
   const handleTabSwitch = (tab: 'gdrive' | 'local' | 'camera' | 'web') => {
@@ -156,6 +169,7 @@ export default function ChangePhotoModal({
   // 2. CAMERA: Start webcam & capture
   const startCamera = async () => {
     stopCamera();
+    const requestId = cameraRequestRef.current;
     setMediaError(null);
     setCameraActive(true);
 
@@ -164,13 +178,18 @@ export default function ChangePhotoModal({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
-      setCameraStream(stream);
+      if (requestId !== cameraRequestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      cameraStreamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.play();
       }
-    } catch (err: any) {
-      setCameraActive(false);
+    } catch {
+      if (requestId !== cameraRequestRef.current) return;
+      stopCamera();
       setMediaError('Unable to access camera. Please allow permissions or upload a file.');
     }
   };
