@@ -1,49 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { getProfile } from '../../features/auth/api/auth_api';
 import { normalizeRole } from '../utils/role';
-
-interface RoleContextValue {
-  role: string;
-  loading: boolean;
-  refresh: () => Promise<void>;
-  syncSession: (nextRole?: string | null) => void;
-}
+import { RoleContext } from './role_context_value';
+import { clearSession, SESSION_CHANGED_EVENT } from './role_session';
 
 // Jeda minimal antar-refresh saat window kembali fokus, supaya API tidak dipanggil terus-menerus.
 const FOCUS_REFRESH_THROTTLE_MS = 60_000;
 const ROLE_CHANGED_REDIRECT = '/login?reason=role-changed';
-const SESSION_CHANGED_EVENT = 'qualitrack:session-changed';
-
-const RoleContext = createContext<RoleContextValue | null>(null);
-
-export function saveSession(data: { token: string; role?: string | null; fullName?: string | null }) {
-  const normalizedRole = normalizeRole(data.role);
-  localStorage.setItem('token', data.token);
-  localStorage.setItem('role', normalizedRole);
-  localStorage.setItem('fullName', data.fullName ?? '');
-  window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
-}
-
-export function clearSession() {
-  localStorage.removeItem('token');
-  localStorage.removeItem('role');
-  localStorage.removeItem('fullName');
-  window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
-}
-
-export function useRole(): RoleContextValue {
-  const ctx = useContext(RoleContext);
-  if (ctx) return ctx;
-
-  // Fallback aman bila hook dipakai di luar provider.
-  return {
-    role: normalizeRole(localStorage.getItem('role')),
-    loading: false,
-    refresh: async () => {},
-    syncSession: () => {},
-  };
-}
 
 export function RoleProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState(() => normalizeRole(localStorage.getItem('role')));
@@ -109,7 +73,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refresh(true);
+    let active = true;
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') refresh(false);
@@ -131,7 +95,13 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     window.addEventListener('storage', handleStorage);
     window.addEventListener(SESSION_CHANGED_EVENT, handleSessionChange);
 
+    // Initialize the session after subscriptions are installed.
+    Promise.resolve().then(() => {
+      if (active) void refresh(true);
+    });
+
     return () => {
+      active = false;
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener(SESSION_CHANGED_EVENT, handleSessionChange);

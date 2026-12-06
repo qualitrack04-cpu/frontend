@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { canCreateCapaFor } from '../../../shared/utils/role';
-import { useRole } from '../../../shared/context/role_context';
+import { useRole } from '../../../shared/context/use_role';
 import { useFetch } from '../../../shared/hooks/use_fetch';
 import { getCapasPage, updateCapaStatus, type Capa } from '../api/capa_api';
 import {
@@ -57,21 +57,29 @@ export default function CapaPage() {
 
   const totalResults = paged?.totalCount ?? 0;
   const [items, setItems] = useState<Capa[]>([]);
+  const [appliedPage, setAppliedPage] =
+    useState<typeof paged>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const { role } = useRole();
   const allowCreate = canCreateCapaFor(role);
 
-  useEffect(() => {
-    if (!loading && !error && paged) {
-      setItems(paged.items);
+  if (
+    !loading &&
+    !error &&
+    paged &&
+    paged.currentPage === currentPage &&
+    paged !== appliedPage
+  ) {
+    setAppliedPage(paged);
+    setItems(paged.items);
 
-      const lastPage = Math.max(1, paged.totalPages);
-      if (currentPage > lastPage) {
-        setCurrentPage(lastPage);
-      }
+    const lastPage = Math.max(1, paged.totalPages);
+
+    if (currentPage > lastPage) {
+      setCurrentPage(lastPage);
     }
-  }, [paged, loading, error, currentPage]);
+  }
 
   async function handleStatusChange(id: string, newStatusName: string, newStatusId: string) {
     if (updatingId !== null) return;

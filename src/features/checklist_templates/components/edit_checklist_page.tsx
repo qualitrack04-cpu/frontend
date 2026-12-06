@@ -30,8 +30,22 @@ export default function EditChecklistPage({
   onCancel,
   onSuccess,
 }: EditChecklistPageProps) {
-  const [selectedDeptId, setSelectedDeptId] = useState('');
-  const [selectedIsoId, setSelectedIsoId] = useState('');
+  const initialDeptId = departments.find(
+    (d) => d.id === template.departmentId ||
+      d.name.toLowerCase() === (template.departmentName || '').toLowerCase()
+  )?.id ?? template.departmentId ?? '';
+
+  const initialIsoId = isoStandards.find(
+    (i) => i.id === template.isoStandardId ||
+      i.code.toLowerCase() === (template.isoStandardName || '').toLowerCase() ||
+      i.name.toLowerCase() === (template.isoStandardName || '').toLowerCase()
+  )?.id ?? template.isoStandardId ?? '';
+
+  const [deptOverride, setSelectedDeptId] = useState<string | null>(null);
+  const [isoOverride, setSelectedIsoId] = useState<string | null>(null);
+
+  const selectedDeptId = deptOverride ?? initialDeptId;
+  const selectedIsoId = isoOverride ?? initialIsoId;
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [currentTaskInput, setCurrentTaskInput] = useState('');
 
@@ -39,27 +53,14 @@ export default function EditChecklistPage({
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Initialize data and load existing items
+  // Load existing tasks for the selected checklist.
   useEffect(() => {
-    // Find initial department ID
-    const initialDept = departments.find(
-      (d) => d.id === template.departmentId || d.name.toLowerCase() === (template.departmentName || '').toLowerCase()
-    );
-    if (initialDept) setSelectedDeptId(initialDept.id);
-    else if (template.departmentId) setSelectedDeptId(template.departmentId);
-
-    // Find initial ISO standard ID
-    const initialIso = isoStandards.find(
-      (i) => i.id === template.isoStandardId || 
-             i.code.toLowerCase() === (template.isoStandardName || '').toLowerCase() ||
-             i.name.toLowerCase() === (template.isoStandardName || '').toLowerCase()
-    );
-    if (initialIso) setSelectedIsoId(initialIso.id);
-    else if (template.isoStandardId) setSelectedIsoId(template.isoStandardId);
+    let active = true;
 
     // Fetch existing tasks
     getChecklistById(template.id)
       .then((res) => {
+        if (!active) return;
         if (res.items && res.items.length > 0) {
           setTasks(
             res.items.map((item) => ({
@@ -74,13 +75,18 @@ export default function EditChecklistPage({
         }
       })
       .catch((err: any) => {
+        if (!active) return;
         setError(err.response?.data?.message || err.message || 'Failed to load checklist items');
         setTasks([]);
       })
       .finally(() => {
-        setInitialLoading(false);
+        if (active) setInitialLoading(false);
       });
-  }, [template, departments, isoStandards]);
+
+    return () => {
+      active = false;
+    };
+  }, [template.id]);
 
   // Handle adding new task
   const handleAddTask = () => {

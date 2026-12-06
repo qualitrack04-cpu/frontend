@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { canManageAuditPlansFor, ROLES } from '../../utils/role';
-import { clearSession, useRole } from '../../context/role_context';
+import { clearSession } from '../../context/role_session';
+import { useRole } from '../../context/use_role';
 
 const baseMenuItems: { label: string; path: string; icon: LucideIcon }[] = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },

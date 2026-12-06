@@ -198,9 +198,9 @@ export function useAuditChecklist(planId: string, scheduleId: string) {
 
   const submitFinding = useCallback(
     async (itemId: string, description: string) => {
-      if (!session || !schedule) return;
+      if (!session || !schedule) return false;
       const item = items.find((it) => it.id === itemId);
-      if (!item) return;
+      if (!item) return false;
 
       try {
         let findingId = item.findingId;
@@ -222,7 +222,21 @@ export function useAuditChecklist(planId: string, scheduleId: string) {
             clauseRef: item.clauseRef,
             category: 'MinorNC',
           });
-          findingId = (created as any)?.id;
+          findingId = created?.id;
+
+          if (!findingId) {
+            throw new Error('Finding ID is missing');
+          }
+
+          const savedFindingId = findingId;
+
+          setItems((prev) =>
+            prev.map((it) =>
+              it.id === itemId
+                ? { ...it, findingId: savedFindingId }
+                : it
+            )
+          );
         }
 
         await saveResponseProgress(session.id, itemId, false, description);
@@ -240,8 +254,10 @@ export function useAuditChecklist(planId: string, scheduleId: string) {
               : it
           )
         );
+        return true;
       } catch (err: any) {
         setError(err.response?.data?.message ?? 'Failed to save finding');
+        return false;
       }
     },
     [session, schedule, items]

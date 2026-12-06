@@ -1,5 +1,6 @@
 import { FileText, Download, FileCheck } from 'lucide-react';
 import { useState } from 'react';
+import TablePagination from '../../../shared/components/table_pagination';
 import { Link } from 'react-router-dom';
 import { useFetch } from '../../../shared/hooks/use_fetch';
 import { getMonthlyReport, downloadAuditReportPdf } from '../api/dashboard_api';
@@ -43,9 +44,31 @@ export default function AuditReport() {
     }
   };
 
+  const [reportPage, setReportPage] = useState(1);
+  const reportPageSize = 8;
+
   const reportCards = Array.isArray(data?.schedules)
-    ? data.schedules.filter((row) => row.sessionId)
+    ? data.schedules
+        .filter((row) => row.sessionId)
+        .sort((a, b) =>
+          Number(b.status === 'Completed') -
+            Number(a.status === 'Completed') ||
+          new Date(b.scheduledDate).getTime() -
+            new Date(a.scheduledDate).getTime() ||
+          String(a.sessionId).localeCompare(String(b.sessionId))
+        )
     : [];
+
+  const reportTotalPages = Math.max(
+    1, Math.ceil(reportCards.length / reportPageSize)
+  );
+
+  const currentReportPage = Math.min(reportPage, reportTotalPages);
+
+  const visibleReports = reportCards.slice(
+    (currentReportPage - 1) * reportPageSize,
+    currentReportPage * reportPageSize
+  );
 
   return (
     <div className="mt-[24px]">
@@ -63,9 +86,9 @@ export default function AuditReport() {
 
       {data && reportCards.length > 0 && (
         <div className="flex flex-col gap-[16px]">
-          <div className="grid grid-cols-4 gap-[16px] max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
-            {reportCards.slice(0, 5).map((row, i) => (
-              <div key={`${row.department}-${row.scheduledDate}-${i}`} className="bg-white border border-[#e2e8f0] rounded-[12px] p-[16px] flex flex-col gap-[14px]">
+          <div className="grid grid-cols-4 items-stretch gap-[16px] max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
+            {visibleReports.map((row) => (
+              <div key={row.sessionId} className="bg-white border border-[#e2e8f0] rounded-[12px] p-[16px] flex flex-col gap-[14px] h-full min-w-0">
                 <div className="bg-[#eef1fb] rounded-[8px] p-[16px] flex flex-col gap-[8px]">
                   <span className="block h-[8px] rounded-full bg-[#d6dcf5] w-[60%]" />
                   <span className="block h-[8px] rounded-full bg-[#d6dcf5] w-[80%]" />
@@ -85,25 +108,32 @@ export default function AuditReport() {
                   </div>
                 </div>
 
-                <div className="flex gap-[8px]">
+                <div className="grid grid-cols-2 gap-[8px] mt-auto pt-[4px]">
                   <button
-                    className="flex-1 bg-[#0f2c52] text-white border-none rounded-[8px] p-[10px] text-[13px] font-semibold cursor-pointer flex items-center justify-center gap-[6px] hover:bg-[#0c2444]"
+                    className="min-w-0 min-h-[44px] text-center bg-[#0f2c52] text-white border-none rounded-[8px] p-[10px] text-[13px] font-semibold cursor-pointer flex items-center justify-center gap-[6px] hover:bg-[#0c2444]"
                     onClick={() => handleDownload(row.sessionId!, row.department)}
                     disabled={downloadingId === row.sessionId}
                   >
-                    <Download size={14} />
+                    <Download size={14} className="shrink-0" />
                     {downloadingId === row.sessionId ? 'Downloading...' : 'Download'}
                   </button>
                   <Link
                     to={`/audits/${row.planId}/schedule/${row.scheduleId}/report`}
-                    className="flex-1 bg-[#dbeafe] text-[#1e40af] rounded-[8px] p-[10px] text-[13px] font-semibold no-underline flex items-center justify-center gap-[6px] hover:bg-[#bfdbfe]"
+                    className="min-w-0 min-h-[44px] text-center bg-[#dbeafe] text-[#1e40af] rounded-[8px] p-[10px] text-[13px] font-semibold no-underline flex items-center justify-center gap-[6px] hover:bg-[#bfdbfe]"
                   >
-                    <FileCheck size={14} /> View Report
+                    <FileCheck size={14} className="shrink-0" /> View Report
                   </Link>
                 </div>
               </div>
             ))}
           </div>
+
+          <TablePagination
+            currentPage={currentReportPage}
+            totalResults={reportCards.length}
+            pageSize={reportPageSize}
+            onPageChange={setReportPage}
+          />
         </div>
       )}
     </div>

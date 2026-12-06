@@ -1,51 +1,67 @@
-import { useState, useEffect, useCallback } from 'react';
-import { 
-  getChecklistTemplates, 
-  getDepartments, 
-  getIsoStandards 
+import { useCallback } from 'react';
+import { useAsyncResource } from '../../../shared/hooks/use_async_resource';
+import {
+  getChecklistTemplates,
+  getDepartments,
+  getIsoStandards,
 } from '../api/checklist_templates_api';
-import type { 
-  ChecklistTemplateItem, 
-  DepartmentOption, 
-  IsoOption 
+import type {
+  ChecklistTemplateItem,
+  DepartmentOption,
+  IsoOption,
 } from '../api/checklist_templates_api';
 
-export function useChecklistTemplates(isoStandardId?: string, departmentId?: string) {
-  const [templates, setTemplates] = useState<ChecklistTemplateItem[]>([]);
-  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
-  const [isoStandards, setIsoStandards] = useState<IsoOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+type ChecklistResources = {
+  templates: ChecklistTemplateItem[];
+  departments: DepartmentOption[];
+  isoStandards: IsoOption[];
+};
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [templatesRes, deptRes, isoRes] = await Promise.all([
-        getChecklistTemplates(isoStandardId, departmentId),
-        getDepartments().catch(() => []),
-        getIsoStandards().catch(() => []),
-      ]);
-      setTemplates(Array.isArray(templatesRes) ? templatesRes : []);
-      setDepartments(Array.isArray(deptRes) ? deptRes : []);
-      setIsoStandards(Array.isArray(isoRes) ? isoRes : []);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to load checklist templates');
-    } finally {
-      setLoading(false);
-    }
+function formatError(err: unknown): string {
+  const error = err as {
+    response?: { data?: { message?: string } };
+    message?: string;
+  };
+
+  return error?.response?.data?.message
+    || error?.message
+    || 'Failed to load checklist templates';
+}
+
+export function useChecklistTemplates(
+  isoStandardId?: string,
+  departmentId?: string,
+) {
+  const fetcher = useCallback(async (): Promise<ChecklistResources> => {
+    const [templatesRes, deptRes, isoRes] = await Promise.all([
+      getChecklistTemplates(isoStandardId, departmentId),
+      getDepartments().catch(() => []),
+      getIsoStandards().catch(() => []),
+    ]);
+
+    return {
+      templates: Array.isArray(templatesRes) ? templatesRes : [],
+      departments: Array.isArray(deptRes) ? deptRes : [],
+      isoStandards: Array.isArray(isoRes) ? isoRes : [],
+    };
   }, [isoStandardId, departmentId]);
 
-  useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+  const resource = useAsyncResource<ChecklistResources>(
+    fetcher,
+    {
+      templates: [],
+      departments: [],
+      isoStandards: [],
+    },
+    formatError,
+  );
 
   return {
-    templates,
-    departments,
-    isoStandards,
-    loading,
-    error,
-    refetch: fetchAll,
+    templates: resource.data.templates,
+    departments: resource.data.departments,
+    isoStandards: resource.data.isoStandards,
+    loading: resource.loading,
+    error: resource.error,
+    refetch: resource.refetch,
   };
 }

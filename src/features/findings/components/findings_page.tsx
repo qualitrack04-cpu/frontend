@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useFetch } from '../../../shared/hooks/use_fetch';
@@ -74,10 +74,12 @@ export default function FindingsPage() {
   const findingsList = loading || error ? [] : paged?.items ?? [];
   const totalResults = paged?.totalCount ?? 0;
 
-  useEffect(() => {
-    if (loading || error || !paged) return;
-    if (paged.currentPage !== currentPage) return;
-
+  if (
+    !loading &&
+    !error &&
+    paged &&
+    paged.currentPage === currentPage
+  ) {
     const lastPage = Math.max(
       1,
       Math.ceil(paged.totalCount / PAGE_SIZE),
@@ -86,7 +88,7 @@ export default function FindingsPage() {
     if (currentPage > lastPage) {
       setCurrentPage(lastPage);
     }
-  }, [paged, loading, error, currentPage]);
+  }
 
 
   return (

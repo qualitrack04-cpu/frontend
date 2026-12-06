@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { login as loginApi } from '../api/auth_api';
-import { saveSession, useRole } from '../../../shared/context/role_context';
+import { saveSession } from '../../../shared/context/role_session';
+import { useRole } from '../../../shared/context/use_role';
 import { normalizeRole } from '../../../shared/utils/role';
 
 export function useAuth() {

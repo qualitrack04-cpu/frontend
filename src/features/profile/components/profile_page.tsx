@@ -6,7 +6,7 @@ import { useProfileKpi } from '../hooks/useProfileKpi';
 import RecentActivity from './recent_activity';
 import { fileUrl } from '../../../shared/utils/file_url';
 import { ROLES } from '../../../shared/utils/role';
-import { useRole } from '../../../shared/context/role_context';
+import { useRole } from '../../../shared/context/use_role';
 import ChangePasswordModal from './change_password_modal';
 
 export function MascotAvatar({ className = 'w-28 h-28' }: { className?: string }) {

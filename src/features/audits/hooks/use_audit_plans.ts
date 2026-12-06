@@ -39,22 +39,29 @@ export function useAuditPlans() {
     [tab, currentPage, selectedDate, revision],
   );
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getAuditPlans();
-      setAllAudits(data);
-    } catch (err: any) {
-      setError(err.response?.data?.message ?? 'Failed to load audit plans');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    Promise.resolve()
+      .then(() => active ? getAuditPlans() : undefined)
+      .then((data) => {
+        if (active && data !== undefined) {
+          setAllAudits(data);
+        }
+      })
+      .catch((err: any) => {
+        if (active) {
+          setError(err.response?.data?.message ?? 'Failed to load audit plans');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleDelete = useCallback(async (id: string) => {
     if (!window.confirm('Audit plan will be deleted permanently. Are you sure you want to delete this audit?')) {
@@ -158,12 +165,19 @@ export function useAuditPlans() {
     ? audits.length
     : operational.data?.totalCount ?? 0;
 
-  useEffect(() => {
-    if (!selectedDate && !operational.loading && operational.data) {
-      const lastPage = Math.max(1, operational.data.totalPages);
-      if (currentPage > lastPage) setCurrentPage(lastPage);
+  if (
+    !selectedDate &&
+    !operational.loading &&
+    !operational.error &&
+    operational.data &&
+    operational.data.currentPage === currentPage
+  ) {
+    const lastPage = Math.max(1, operational.data.totalPages);
+
+    if (currentPage > lastPage) {
+      setCurrentPage(lastPage);
     }
-  }, [selectedDate, operational.loading, operational.data, currentPage]);
+  }
 
   return {
     audits: selectedDate

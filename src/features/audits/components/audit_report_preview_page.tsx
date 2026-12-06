@@ -1,14 +1,41 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { Calendar, FileText, Download, Check, Eye, Share2, Mail, MessageCircle, Copy } from 'lucide-react';
 import { useState } from 'react';
+import FindingPhotoView from '../../findings/components/finding_photo';
+import { fileUrl } from '../../../shared/utils/file_url';
+import { isPdfEvidence } from '../hooks/report_evidence';
 import { useAuditReport } from '../hooks/use_audit_report';
 import { generatePdfReport, downloadPdfReport, type PdfReportResult } from '../api/pdf_api';
 import { formatDisplayDate } from '../../../shared/utils/date_utils';
 
 export default function AuditReportPreviewPage() {
   const { planId, scheduleId } = useParams<{ planId: string; scheduleId: string }>();
+  if (!planId || !scheduleId) {
+    return <p className="text-red-600">Invalid audit report.</p>;
+  }
+
+  return (
+    <AuditReportContent
+      key={JSON.stringify([planId, scheduleId])}
+      planId={planId}
+      scheduleId={scheduleId}
+    />
+  );
+}
+
+function AuditReportContent({
+  planId,
+  scheduleId,
+}: {
+  planId: string;
+  scheduleId: string;
+}) {
   const navigate = useNavigate();
-  const { plan, schedule, session, summary, results, loading, error } = useAuditReport(planId!, scheduleId!);
+  const {
+    plan, schedule, session, summary, results,
+    loading, error, evidenceLoading,
+    evidenceWarning, retryEvidence,
+  } = useAuditReport(planId, scheduleId);
 
   const [generating, setGenerating] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -179,15 +206,81 @@ export default function AuditReportPreviewPage() {
             <h3 className="text-[15px] font-bold text-[#0f2c52] uppercase tracking-[0.5px] m-0 mb-[16px]">Checklist Result</h3>
             <hr className="border-t border-[#e2e8f0] m-0 mb-[24px]" />
             <div className="flex flex-col gap-[12px]">
+              {evidenceLoading && (
+                <p className="text-sm text-slate-500">
+                  Loading evidence...
+                </p>
+              )}
+
+              {evidenceWarning && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  Some evidence could not be loaded.
+                  <button
+                    type="button"
+                    className="ml-2 underline no-print"
+                    onClick={retryEvidence}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
               {results.map((item) => (
-                <div className="flex items-start gap-[12px] p-[16px] bg-[#f8fafc] border border-[#e2e8f0] rounded-[8px] min-w-0 max-w-full overflow-hidden" key={item.id}>
-                  <div className="bg-white w-[28px] h-[28px] rounded-[6px] flex items-center justify-center text-[#94a3b8] border border-[#e2e8f0] shrink-0">
-                    <FileText size={16} />
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-3 p-[16px] bg-[#f8fafc] border border-[#e2e8f0] rounded-[8px] min-w-0 max-w-full overflow-hidden"
+                >
+                  <div className="flex items-start gap-[12px] min-w-0">
+                    <div className="bg-white w-[28px] h-[28px] rounded-[6px] flex items-center justify-center text-[#94a3b8] border border-[#e2e8f0] shrink-0">
+                      <FileText size={16} />
+                    </div>
+                    <span className="flex-1 text-[14px] text-[#1e293b] font-medium leading-[1.4] break-words [overflow-wrap:anywhere] min-w-0">
+                      {item.question}
+                    </span>
+                    <span className={`p-[4px_10px] rounded-[12px] text-[12px] font-bold uppercase shrink-0 ${item.status === 'pass' ? 'bg-[#dcfce7] text-[#16a34a]' : item.status === 'fail' ? 'bg-[#fee2e2] text-[#dc2626]' : 'bg-[#f1f5f9] text-[#64748b]'}`}>
+                      {item.status === 'pass' ? 'Pass' : item.status === 'fail' ? 'Fail' : 'Pending'}
+                    </span>
                   </div>
-                  <span className="flex-1 text-[14px] text-[#1e293b] font-medium leading-[1.4] break-words [overflow-wrap:anywhere] [word-break:break-word] min-w-0">{item.question}</span>
-                  <span className={`p-[4px_10px] rounded-[12px] text-[12px] font-bold uppercase shrink-0 ${item.status === 'pass' ? 'bg-[#dcfce7] text-[#16a34a]' : item.status === 'fail' ? 'bg-[#fee2e2] text-[#dc2626]' : 'bg-[#f1f5f9] text-[#64748b]'}`}>
-                    {item.status === 'pass' ? 'Pass' : item.status === 'fail' ? 'Fail' : 'Pending'}
-                  </span>
+
+                  {item.evidence.length > 0 && (
+                    <div className="border-t border-slate-200 pt-3">
+                      <p className="text-xs font-semibold text-slate-500 mb-2">
+                        Evidence ({item.evidence.length})
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {item.evidence.map((file) => (
+                          <div
+                            key={file.key}
+                            className="min-w-0"
+                            style={{ breakInside: 'avoid' }}
+                          >
+                            {isPdfEvidence(file) ? (
+                              <a
+                                href={fileUrl(file.url)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-[#0f2c52] text-sm no-underline"
+                              >
+                                <FileText size={24} />
+                                View PDF
+                              </a>
+                            ) : (
+                              <FindingPhotoView
+                                url={file.url}
+                                alt={file.fileName}
+                              />
+                            )}
+                            <p
+                              className="text-xs text-slate-500 truncate mt-1"
+                              title={file.fileName}
+                            >
+                              {file.fileName}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

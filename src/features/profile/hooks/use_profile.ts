@@ -1,28 +1,23 @@
-import { useState, useEffect } from 'react';
-import { getProfile} from '../../auth/api/auth_api';
+import { useAsyncResource } from '../../../shared/hooks/use_async_resource';
+import { getProfile } from '../../auth/api/auth_api';
 import type { ProfileData } from '../../auth/api/auth_api';
 
+function formatError(err: unknown): string {
+  console.error(err);
+  return 'Failed to load profile data.';
+}
+
 export function useProfile() {
-  const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const resource = useAsyncResource<ProfileData | null>(
+    getProfile,
+    null,
+    formatError,
+  );
 
-  async function fetchProfile() {
-    try {
-      setLoading(true);
-      const result = await getProfile();
-      setProfile(result);
-    } catch (err) {
-      setError('Failed to load profile data.');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  return { profile, loading, error, refetch: fetchProfile };
+  return {
+    profile: resource.data,
+    loading: resource.loading,
+    error: resource.error,
+    refetch: resource.refetch,
+  };
 }

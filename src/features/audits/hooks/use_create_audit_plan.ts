@@ -28,8 +28,19 @@ export function useCreateAuditPlan(planId?: string) {
   const [departments, setDepartments] = useState<string[]>([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
 
-  const [loadingPlan, setLoadingPlan] = useState(isEdit);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const planRequest = useMemo(
+    () => ({ planId, loadingOptions, auditors, checklists }),
+    [planId, loadingOptions, auditors, checklists]
+  );
+
+  const [settledPlanRequest, setSettledPlanRequest] =
+    useState<typeof planRequest | null>(null);
+
+  const [planLoadError, setPlanLoadError] =
+    useState<string | null>(null);
+
+  const loadingPlan = isEdit && settledPlanRequest !== planRequest;
+  const loadError = loadingPlan ? null : planLoadError;
   const [initialized, setInitialized] = useState(!isEdit);
 
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -80,12 +91,11 @@ export function useCreateAuditPlan(planId?: string) {
     if (!planId || loadingOptions) return;
 
     let cancelled = false;
-    setLoadingPlan(true);
-    setLoadError(null);
 
     getAuditPlanById(planId)
       .then((plan) => {
         if (cancelled) return;
+        setPlanLoadError(null);
         setExistingSchedules(plan.schedules || []);
         const schedule = plan.schedules[0];
 
@@ -112,16 +122,16 @@ export function useCreateAuditPlan(planId?: string) {
       })
       .catch((err: any) => {
         if (cancelled) return;
-        setLoadError(err.response?.data?.message ?? 'Failed to load audit plan data.');
+        setPlanLoadError(err.response?.data?.message ?? 'Failed to load audit plan data.');
       })
       .finally(() => {
-        if (!cancelled) setLoadingPlan(false);
+        if (!cancelled) setSettledPlanRequest(planRequest);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [planId, loadingOptions]);
+  }, [planId, loadingOptions, auditors, checklists, planRequest]);
 
   const filteredChecklists = useMemo(
     () =>
@@ -131,11 +141,26 @@ export function useCreateAuditPlan(planId?: string) {
     [department, checklists]
   );
 
-  useEffect(() => {
-    if (!initialized) return;
-    if (filteredChecklists.some((c) => c.id === checklistId)) return;
-    setChecklistId(filteredChecklists[0]?.id ?? '');
-  }, [filteredChecklists, initialized]);
+  const [previousChecklistOptions, setPreviousChecklistOptions] =
+    useState(filteredChecklists);
+
+  const [previousInitialized, setPreviousInitialized] =
+    useState(initialized);
+
+  if (
+    previousChecklistOptions !== filteredChecklists ||
+    previousInitialized !== initialized
+  ) {
+    setPreviousChecklistOptions(filteredChecklists);
+    setPreviousInitialized(initialized);
+
+    if (
+      initialized &&
+      !filteredChecklists.some((c) => c.id === checklistId)
+    ) {
+      setChecklistId(filteredChecklists[0]?.id ?? '');
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
